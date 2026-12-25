@@ -8,6 +8,7 @@ button,input,select,textarea{font:inherit;color:inherit}button,select{cursor:poi
 @media(max-width:820px){.grip{top:4px;right:1px}.stat b{font-size:14px}.stat .meta{font-size:11px;gap:4px}.stat .meta .tag{padding:2px 5px}.accountHead small{font-size:11px}.accountHead button{padding:6px;white-space:nowrap}.nav .child button{min-height:39px}}
 .ownerLine{margin-top:9px;color:#80575e;font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ownerLine svg{margin-right:5px;color:#d64c59}.batch{padding:14px;background:#fff6f6;border-radius:12px;margin-top:14px}.batch .row{flex-wrap:wrap}.batch b{overflow-wrap:anywhere}.batch small{display:block;margin-top:6px}.batch .tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}.ownFields{border:1px solid #f7dfe1;border-radius:12px;padding:12px;background:#fffafa;display:grid;gap:8px}.ownFields [hidden]{display:none}.ownFields select{width:100%}.ownFields small{line-height:1.7}.batchChecks{display:grid;gap:6px;max-height:46vh;overflow:auto;margin:12px 0}.batchChecks label{display:flex;align-items:center;padding:9px;background:#fafafa;overflow-wrap:anywhere}.batchChecks input{accent-color:#cf3846}.batchChecks input:disabled{opacity:.45}
 .guide{margin-bottom:16px;background:#fff6f6;border-color:#f7dfe1}.guide p{margin:10px 0;line-height:1.7}
+.leadGroup>summary{cursor:pointer;padding:14px 6px;font-size:17px;line-height:1.6;list-style:none}.leadGroup>summary::-webkit-details-marker{display:none}.leadGroup>summary::before{content:'▶ 展开　';color:#e95562;font-weight:700}.leadGroup[open]>summary::before{content:'▼ 收起　'}
 [hidden]{display:none!important}#job27 label{margin-bottom:14px}#personalCode{margin:10px 0}#err27{color:var(--red)}@media(max-width:380px){.headername{font-size:11px}.actions{gap:5px}} 
 .museCard{border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
 .museCard h3{font-size:16px;margin:0}
@@ -377,7 +378,7 @@ function leadDesk27(){
  const list=sorted.map((g,gi)=>{
   const dist=['未分类',...LEAD_PLATFORMS27].map(v=>[v,g.items.filter(({r})=>leadPlatformOf27(r)===v).length]).filter(([,n])=>n).map(([v,n])=>v+' '+n).join(' · ');
   const stats=LEAD_STATUS27.map(v=>[v,g.items.filter(({r})=>leadStatusOf27(r)===v).length]).filter(([,n])=>n).map(([v,n])=>v+' '+n).join(' · ');
-  return '<details class="panel"'+(gi===0?' open':'')+'><summary><b>'+esc(g.date)+' · '+esc(g.batch)+'</b>　'+g.items.length+' 条<br><small>'+esc(dist+(stats?'　|　'+stats:''))+'</small></summary><div class="list">'+g.items.map(({r,i})=>card(r,i)).join('')+'</div></details>'
+  return '<details class="panel leadGroup"'+(gi===0?' open':'')+'><summary><b>'+esc(g.date)+' · '+esc(g.batch)+'</b>　'+g.items.length+' 条<br><small>'+esc(dist+(stats?'　|　'+stats:''))+'</small></summary><div class="list">'+g.items.map(({r,i})=>card(r,i)).join('')+'</div></details>'
  }).join('');
  return '<div class="row flow"><div class="actions"><b>线索池</b></div><div class="actions">'+btn('定时收集','leadPlan')+btn('收集线索','leadCollect','primary')+'</div></div><p class="muted">按日期和批次分组，最新在最上面，默认折叠，点标题展开。先选平台和状态，决定制作后再派到具体账号。</p>'+platformBar+statusBar+(list||'<div class="empty">这个平台和状态下暂无线索</div>')
 }
@@ -393,7 +394,7 @@ async function updateLead27(r,field,value,b){
 }
 async function starLead27(r,b){return updateLead27(r,'leadStatus','已收藏',b)}
 function leadJob27(t){
- if(t)modal('Muse 任务','<p id="launchHint" role="status">点击启动任务后，在对应 Muse 对话粘贴并发送。交付后到作品库查看。</p>'+taskCard(t))
+ if(t)modal('已派单','<p class="flow">「'+esc(t.title)+'」已派给 '+esc(person(t.owner)||'Muse')+'，会自动领取制作，完成后进入作品库待审核。不需要跳转或粘贴指令。</p><div class="tags">'+btn('知道了','close','primary')+'</div>')
 }
 function publishText27(w){
  const text=String(w.body||'').trim();
