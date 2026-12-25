@@ -409,15 +409,19 @@ async function copyWork27(w){
  catch{modal('请手动复制正文','<textarea readonly style="min-height:240px">'+esc(text)+'</textarea>')}
 }
 function library27(ws,accounts){
- const byAccount=new Map();
+ const byDate=new Map();
  for(const w of ws){
   if(filter&&w.status!==filter)continue;
-  if(!byAccount.has(w.a))byAccount.set(w.a,[]);
-  byAccount.get(w.a).push(w)
+  const d=String(w.created||w.when||'未知日期').slice(0,10);
+  if(!byDate.has(d))byDate.set(d,[]);
+  byDate.get(d).push(w)
  }
- const groups=accounts.filter(a=>byAccount.has(a.id)).sort((a,b)=>a.p-b.p).map(a=>{
-  const items=byAccount.get(a.id);
-  return '<section class="workGroup"><h2 style="overflow-wrap:anywhere">'+P[a.p]+' · '+esc(a.title)+'　'+badge(items.length)+'</h2>'+gallery(items)+'</section>'
+ const groups=[...byDate.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([d,items],gi)=>{
+  const stats=S.map(v=>[v,items.filter(w=>w.status===v).length]).filter(([,n])=>n).map(([v,n])=>v+' '+n).join(' · ');
+  const byAccount=new Map();
+  for(const w of items){if(!byAccount.has(w.a))byAccount.set(w.a,[]);byAccount.get(w.a).push(w)}
+  const inner=accounts.filter(a=>byAccount.has(a.id)).sort((a,b)=>a.p-b.p).map(a=>'<section class="workGroup"><h2 style="overflow-wrap:anywhere">'+P[a.p]+' · '+esc(a.title)+'　'+badge(byAccount.get(a.id).length)+'</h2>'+gallery(byAccount.get(a.id))+'</section>').join('');
+  return '<details class="panel leadGroup"'+(gi===0?' open':'')+'><summary><b>'+esc(d)+'</b>　'+items.length+' 篇<br><small>'+esc(stats)+'</small></summary>'+inner+'</details>'
  }).join('');
  return '<div class="tags" role="group" aria-label="作品平台">'+['全部平台',...P].map((p,i)=>btn(p,'scope:'+(i-1),platform===i-1?'active':'')).join('')+
  '<select id="account" aria-label="作品账号" style="width:auto;max-width:100%">'+options([['','全部账号'],...accounts.map(a=>[a.id,P[a.p]+' · '+a.title+(a.track&&a.track!=='暂无'?' / '+a.track:'')])],account)+'</select></div>'+
