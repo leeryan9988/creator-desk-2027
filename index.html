@@ -10,7 +10,7 @@ button,input,select,textarea{font:inherit;color:inherit}button,select{cursor:poi
 .guide{margin-bottom:16px;background:#fff6f6;border-color:#f7dfe1}.guide p{margin:10px 0;line-height:1.7}
 .leadGroup>summary{cursor:pointer;padding:14px 6px;font-size:17px;line-height:1.6;list-style:none}.leadGroup>summary::-webkit-details-marker{display:none}.leadGroup>summary::before{content:'▶ 展开　';color:#e95562;font-weight:700}.leadGroup[open]>summary::before{content:'▼ 收起　'}
 .leadCard h3{margin:10px 0 6px}.leadCard p{margin:0 0 12px;color:#555;line-height:1.65}.leadCard .actions{align-items:center;gap:10px;flex-wrap:wrap}.leadCard label{display:inline-flex;align-items:center;gap:6px;color:#777;font-size:14px}.leadCard select{padding:8px 10px;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:14px}.leadCard .tags{margin-top:10px}.useBar{height:5px;background:#eee;border-radius:99px;margin-top:10px;overflow:hidden}.useBar i{display:block;height:100%;background:#12b981}.articleBody{line-height:1.9;font-size:16px}.articleBody p{margin:14px 0}.articleBody h4{margin:20px 0 8px}
-.workRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border:1px solid #eee;border-radius:12px;margin:10px 0;background:#fff}.workRow h3{margin:0;font-size:16px;flex:1;min-width:220px}.workRow .actions{align-items:center}
+.workRow{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px;border:1px solid #eee;border-radius:12px;margin:10px 0;background:#fff}.workTitle{text-align:left;background:none;border:0;padding:0;font-size:16px;font-weight:700;cursor:pointer;color:inherit}.workRow h3{margin:0;font-size:16px;flex:1;min-width:220px}.workRow .actions{align-items:center}
 .leadCard a.button{display:inline-flex;align-items:center;padding:9px 14px;border:1px solid #ddd;border-radius:8px;color:#333;text-decoration:none;background:#fff}
 [hidden]{display:none!important}#job27 label{margin-bottom:14px}#personalCode{margin:10px 0}#err27{color:var(--red)}@media(max-width:380px){.headername{font-size:11px}.actions{gap:5px}} 
 .museCard{border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
@@ -426,7 +426,7 @@ function library27(ws,accounts){
  const groups=[...byDate.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([d,items],gi)=>{
   const c=v=>items.filter(w=>useState27(w)===v).length;
   const pct=items.length?Math.round(c('已使用')/items.length*100):0;
-  const rows=items.map(w=>{const a=acct(w.a),u=useState27(w);return '<div class="workRow"><span class="muted">'+(seq--)+'</span><h3>'+esc(w.title)+'</h3>'+badge(P[a.p]+' · '+a.title)+badge(u,true)+'<div class="actions">'+(w.body?btn('复制图文','copyWork:'+w.id,'primary'):'')+(u!=='已使用'?btn('✓ 标记已使用','useDone:'+w.id):'')+(u!=='待发布'?btn('设为待发布','usePending:'+w.id):'')+btn('查看','view:'+w.id)+'</div></div>'}).join('');
+  const rows=items.map(w=>{const a=acct(w.a),u=useState27(w);return '<div class="workRow"><div class="row"><span class="muted">'+(seq--)+'</span>'+btn(esc(w.title),'view:'+w.id,'workTitle')+badge(u,true)+'</div><div class="actions">'+(w.body?btn('复制图文','copyWork:'+w.id,'primary'):'')+(u!=='已使用'?btn('✓ 标记已使用','useDone:'+w.id):'')+(u!=='待发布'?btn('设为待发布','usePending:'+w.id):'')+badge(P[a.p]+' · '+a.title)+'</div></div>'}).join('');
   return '<details class="panel leadGroup"'+(gi===0?' open':'')+'><summary><b>'+esc(fmt(d))+'</b>　'+items.length+' 篇<br><small>未使用 '+c('未使用')+'　待发布 '+c('待发布')+'　已使用 '+c('已使用')+'</small><div class="useBar"><i style="width:'+pct+'%"></i></div></summary>'+rows+'</details>'
  }).join('');
  return '<div class="tags" role="group" aria-label="作品平台">'+['全部平台',...P].map((p,i)=>btn(p,'scope:'+(i-1),platform===i-1?'active':'')).join('')+
@@ -554,7 +554,7 @@ try{let obj={created:date(),id:uid(),...old,...rec};let items=old.id?db[kind].ma
 }
 document.addEventListener('input',e=>{if(e.target.id==='workSearch'){workSearch27=e.target.value;const pos=e.target.selectionStart;render();const el=$('workSearch');if(el){el.focus();el.setSelectionRange(pos,pos)}}});
 document.addEventListener('change',e=>{const sel=e.target.closest('[data-lead-field]');if(!sel)return;updateLead27(shownLeads27[+sel.dataset.leadIndex],sel.dataset.leadField,sel.value,sel)});
-function view(w){let a=acct(w.a),u=useState27(w);const paras=String(w.body||'').split(/\n+/).map(t=>t.trim()).filter(Boolean).map(t=>/^【[^】]+】$/.test(t)?'<h4>'+esc(t)+'</h4>':'<p>'+esc(t)+'</p>').join('');modal('作品详情','<div class="tags">'+badge(P[a.p]+' · '+a.title)+badge(u,true)+'</div><div class="actions">'+(w.body?btn('复制图文','copyWork:'+w.id,'primary'):'')+(u!=='已使用'?btn('✓ 标记已使用','useDone:'+w.id):'')+(u!=='待发布'?btn('设为待发布','usePending:'+w.id):'')+btn('编辑与排期','work:'+w.id)+'</div><h2 class="word">'+esc(w.title)+'</h2>'+(w.img?'<img class="preview" referrerpolicy="no-referrer" src="'+esc(w.img)+'">':'')+'<div class="articleBody word">'+paras+'</div>'+link(w.url))}
+function view(w){let a=acct(w.a),u=useState27(w);const clean=String(w.body||'').split(/【审核附注】/)[0].replace(/^【可发布文案】\s*/,'');const paras=clean.split(/\n+/).map(t=>t.trim()).filter(Boolean).map(t=>{const im=t.match(/^(?:!\[[^\]]*\]\()?(https:\/\/\S+\.(?:jpg|jpeg|png|webp)(?:\?\S*)?)\)?$/i);if(im)return '<img class="preview" referrerpolicy="no-referrer" src="'+esc(im[1])+'">';return /^【[^】]+】$/.test(t)?'<h4>'+esc(t)+'</h4>':'<p>'+esc(t)+'</p>'}).join('');modal('作品详情','<div class="tags">'+badge(P[a.p]+' · '+a.title)+badge(u,true)+'</div><div class="actions">'+(w.body?btn('复制图文','copyWork:'+w.id,'primary'):'')+(u!=='已使用'?btn('✓ 标记已使用','useDone:'+w.id):'')+(u!=='待发布'?btn('设为待发布','usePending:'+w.id):'')+btn('编辑与排期','work:'+w.id)+'</div><h2 class="word">'+esc(w.title)+'</h2>'+(w.img?'<img class="preview" referrerpolicy="no-referrer" src="'+esc(w.img)+'">':'')+'<div class="articleBody word">'+paras+'</div>')}
 document.addEventListener('click',async e=>{
 let b=e.target.closest('[data-a]');if(!b){if(!e.target.closest('aside'))$('side').classList.remove('show');return}
 let [act,id]=b.dataset.a.split(':'),find=k=>db[k].find(w=>w.id===id);
@@ -566,7 +566,7 @@ if(act==='starLead')return starLead27(shownLeads27[id],b);
 if(act==='leadJob')return leadJob27(find('tasks'));
 if(act==='makeLead'){
  const r=shownLeads27[id];if(!r)return;
- return editor('tasks',{},{a:r.a,title:r.title,url:r.url,lead27:r.url,body:'只围绕这条线索，核实原文后按目标平台和账号规则制作一篇待审稿。使用实际作品标题，正文以【可发布文案】开头，来源和说明放在【审核附注】之后。只交付，不发布。'})
+ return editor('tasks',{},{a:r.a,title:r.title,url:r.url,lead27:r.url,body:'只围绕这条线索，核实原文后按目标平台和账号规则制作一篇待审稿。使用实际作品标题，正文只写可发布成品，不要【可发布文案】【审核附注】等标记，不要附来源说明段。短段落排版，关键句单独成段；配有权使用的同事件真实图片并把图片链接单独一行放在正文相应位置。只交付，不发布。'})
 }
 if(act==='copyWork')return copyWork27(find('works'));
 if(act==='useFilter'){workUse27=id||'';render();return}
