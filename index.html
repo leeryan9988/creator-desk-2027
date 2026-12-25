@@ -9,7 +9,8 @@ button,input,select,textarea{font:inherit;color:inherit}button,select{cursor:poi
 .ownerLine{margin-top:9px;color:#80575e;font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ownerLine svg{margin-right:5px;color:#d64c59}.batch{padding:14px;background:#fff6f6;border-radius:12px;margin-top:14px}.batch .row{flex-wrap:wrap}.batch b{overflow-wrap:anywhere}.batch small{display:block;margin-top:6px}.batch .tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}.ownFields{border:1px solid #f7dfe1;border-radius:12px;padding:12px;background:#fffafa;display:grid;gap:8px}.ownFields [hidden]{display:none}.ownFields select{width:100%}.ownFields small{line-height:1.7}.batchChecks{display:grid;gap:6px;max-height:46vh;overflow:auto;margin:12px 0}.batchChecks label{display:flex;align-items:center;padding:9px;background:#fafafa;overflow-wrap:anywhere}.batchChecks input{accent-color:#cf3846}.batchChecks input:disabled{opacity:.45}
 .guide{margin-bottom:16px;background:#fff6f6;border-color:#f7dfe1}.guide p{margin:10px 0;line-height:1.7}
 .leadGroup>summary{cursor:pointer;padding:14px 6px;font-size:17px;line-height:1.6;list-style:none}.leadGroup>summary::-webkit-details-marker{display:none}.leadGroup>summary::before{content:'▶ 展开　';color:#e95562;font-weight:700}.leadGroup[open]>summary::before{content:'▼ 收起　'}
-.leadCard h3{margin:10px 0 6px}.leadCard p{margin:0 0 12px;color:#555;line-height:1.65}.leadCard .actions{align-items:center;gap:10px;flex-wrap:wrap}.leadCard label{display:inline-flex;align-items:center;gap:6px;color:#777;font-size:14px}.leadCard select{padding:8px 10px;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:14px}.leadCard .tags{margin-top:10px}.workRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border:1px solid #eee;border-radius:12px;margin:10px 0;background:#fff}.workRow h3{margin:0;font-size:16px;flex:1;min-width:220px}.workRow .actions{align-items:center}
+.leadCard h3{margin:10px 0 6px}.leadCard p{margin:0 0 12px;color:#555;line-height:1.65}.leadCard .actions{align-items:center;gap:10px;flex-wrap:wrap}.leadCard label{display:inline-flex;align-items:center;gap:6px;color:#777;font-size:14px}.leadCard select{padding:8px 10px;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:14px}.leadCard .tags{margin-top:10px}.useBar{height:5px;background:#eee;border-radius:99px;margin-top:10px;overflow:hidden}.useBar i{display:block;height:100%;background:#12b981}.articleBody{line-height:1.9;font-size:16px}.articleBody p{margin:14px 0}.articleBody h4{margin:20px 0 8px}
+.workRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border:1px solid #eee;border-radius:12px;margin:10px 0;background:#fff}.workRow h3{margin:0;font-size:16px;flex:1;min-width:220px}.workRow .actions{align-items:center}
 .leadCard a.button{display:inline-flex;align-items:center;padding:9px 14px;border:1px solid #ddd;border-radius:8px;color:#333;text-decoration:none;background:#fff}
 [hidden]{display:none!important}#job27 label{margin-bottom:14px}#personalCode{margin:10px 0}#err27{color:var(--red)}@media(max-width:380px){.headername{font-size:11px}.actions{gap:5px}} 
 .museCard{border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
@@ -319,7 +320,7 @@ const leadBrief27={
  body:'仅收集线索，不写稿、不配图。在共享 TrendRadar 最新简报筛选近期选题，逐条核实原始报道并去重。每份交付收集最多 5 条不同事件，多份之间不重复。线索先进入线索池，不归到某个具体账号；每条标注建议平台，只能从微信公众号、小红书、抖音、X、YouTube、其他中选一个。标题以【线索】开头，正文每条独占一行，严格按格式「【线索】选题标题｜建议平台：微信公众号；简报时间、榜单原题及切入点｜https://原始报道地址」。替换示例，不加编号，来源字段用首条原文，图片留空。没有可靠来源时停止并报告。只交付看板，不发布。'
 };
 const LEAD_PLATFORMS27=['微信公众号','小红书','抖音','X','YouTube','其他'],LEAD_STATUS27=['新线索','已收藏','待制作','制作中','待使用'];
-let onlySaved27=false,shownLeads27=[],leadPlatform27='',leadStatus27='';
+let onlySaved27=false,shownLeads27=[],leadPlatform27='',leadStatus27='',workUse27='',workSearch27='';
 function leadPlatformOf27(r){const m=String(r.body||'').match(/建议平台[:：]\s*([^；;｜|]+)/);const v=(r.leadPlatform||m?.[1]||'').trim();return LEAD_PLATFORMS27.includes(v)?v:'未分类'}
 function leadStatusOf27(r){const stored=r.leadStatus||db.materials.find(x=>x.url===r.url)?.leadStatus;if(stored==='已用'||stored==='已完成')return '待使用';if(LEAD_STATUS27.includes(stored))return stored;const tasks=db.tasks.filter(t=>t.lead27===r.url);const made=tasks.flatMap(t=>db.works.filter(w=>w.job===t.id));if(made.length)return '待使用';if(tasks.length)return '制作中';return db.materials.some(x=>x.url===r.url)?'已收藏':'新线索'}
 function leadReport27(w){
@@ -409,24 +410,34 @@ async function copyWork27(w){
  try{await navigator.clipboard.writeText(text);notify('正文已复制，请在发布前核对')}
  catch{modal('请手动复制正文','<textarea readonly style="min-height:240px">'+esc(text)+'</textarea>')}
 }
+function useState27(w){return w.status==='已发布'?'已使用':w.status==='已排期'?'待发布':'未使用'}
 function library27(ws,accounts){
+ const useStates=['未使用','待发布','已使用'];
+ const counts=v=>ws.filter(w=>useState27(w)===v).length;
+ const shown=ws.filter(w=>(!workUse27||useState27(w)===workUse27)&&(!workSearch27||w.title.includes(workSearch27)));
  const byDate=new Map();
- for(const w of ws){
-  if(filter&&w.status!==filter)continue;
+ for(const w of shown){
   const d=String(w.created||w.when||'未知日期').slice(0,10);
   if(!byDate.has(d))byDate.set(d,[]);
   byDate.get(d).push(w)
  }
  const fmt=d=>{const m=d.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return d;const wk=['周日','周一','周二','周三','周四','周五','周六'][new Date(Date.UTC(+m[1],+m[2]-1,+m[3])).getUTCDay()];return m[1]+'年'+(+m[2])+'月'+(+m[3])+'日 '+wk};
+ let seq=shown.length;
  const groups=[...byDate.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([d,items],gi)=>{
-  const stats=S.map(v=>[v,items.filter(w=>w.status===v).length]).filter(([,n])=>n).map(([v,n])=>v+' '+n).join('　');
-  const rows=items.map(w=>{const a=acct(w.a);return '<div class="workRow"><h3>'+esc(w.title)+'</h3>'+badge(P[a.p]+' · '+a.title)+badge(w.status,true)+'<div class="actions">'+(w.body?btn('复制正文','copyWork:'+w.id,'primary'):'')+btn('查看','view:'+w.id)+'</div></div>'}).join('');
-  return '<details class="panel leadGroup"'+(gi===0?' open':'')+'><summary><b>'+esc(fmt(d))+'</b>　'+items.length+' 篇<br><small>'+esc(stats)+'</small></summary>'+rows+'</details>'
+  const c=v=>items.filter(w=>useState27(w)===v).length;
+  const pct=items.length?Math.round(c('已使用')/items.length*100):0;
+  const rows=items.map(w=>{const a=acct(w.a),u=useState27(w);return '<div class="workRow"><span class="muted">'+(seq--)+'</span><h3>'+esc(w.title)+'</h3>'+badge(P[a.p]+' · '+a.title)+badge(u,true)+'<div class="actions">'+(w.body?btn('复制图文','copyWork:'+w.id,'primary'):'')+(u!=='已使用'?btn('✓ 标记已使用','useDone:'+w.id):'')+(u!=='待发布'?btn('设为待发布','usePending:'+w.id):'')+btn('查看','view:'+w.id)+'</div></div>'}).join('');
+  return '<details class="panel leadGroup"'+(gi===0?' open':'')+'><summary><b>'+esc(fmt(d))+'</b>　'+items.length+' 篇<br><small>未使用 '+c('未使用')+'　待发布 '+c('待发布')+'　已使用 '+c('已使用')+'</small><div class="useBar"><i style="width:'+pct+'%"></i></div></summary>'+rows+'</details>'
  }).join('');
  return '<div class="tags" role="group" aria-label="作品平台">'+['全部平台',...P].map((p,i)=>btn(p,'scope:'+(i-1),platform===i-1?'active':'')).join('')+
  '<select id="account" aria-label="作品账号" style="width:auto;max-width:100%">'+options([['','全部账号'],...accounts.map(a=>[a.id,P[a.p]+' · '+a.title+(a.track&&a.track!=='暂无'?' / '+a.track:'')])],account)+'</select></div>'+
- '<div class="tags" role="group" aria-label="作品状态">'+['',...S].map((s,i)=>btn((s||'全部')+' '+ws.filter(w=>!s||w.status===s).length,'f'+i,filter===s?'active':'')).join('')+'</div>'+
+ '<div class="panel"><h2>文章使用管理</h2><p class="muted">按状态找文章，已使用的图文仍可随时查阅。</p><div class="tags">'+useStates.map(v=>btn(v+' '+counts(v),'useFilter:'+v,workUse27===v?'active':'')).join('')+btn('全部 '+ws.length,'useFilter:',workUse27?'':'active')+'</div>'+
+ '<input id="workSearch" placeholder="搜索标题，查看这个选题是否用过" value="'+esc(workSearch27)+'" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin:10px 0"></div>'+
  (groups||'<div class="empty">当前筛选下暂无作品</div>')
+}
+async function setWorkUse27(id,status){
+ if(locked||busy27)return;locked=true;
+ try{await save({...db,works:db.works.map(w=>w.id===id?{...w,status}:w)});notify(status==='已发布'?'已标记已使用':'已设为待发布')}catch{notify('保存失败，请重试')}finally{locked=false}
 }
 function gallery(ws){return '<div class="gallery">'+(ws.map(w=>{let a=acct(w.a);const card=btn((w.img?'<img loading="lazy" class="cover" referrerpolicy="no-referrer" src="'+esc(w.img)+'">':cover(a.p))+'<div class="info"><h3>'+esc(w.title)+'</h3><div class="row tiny"><span class="actions">'+logo(a.p)+(page===1?'<span style="overflow-wrap:anywhere">'+esc(a.title)+'</span>':esc(a.track))+'</span>'+badge(w.status)+'</div></div>','view:'+w.id,'item');return page===1?'<div class="workTile">'+card+(w.body?btn('复制正文','copyWork:'+w.id,'bare'):'')+'</div>':card}).join('')||'<div class="empty">这里还没有作品</div>')+'</div>'}
 function schedule(today){let ws=group().filter(w=>w.when&&w.status==='已排期'&&(!today||w.when.startsWith(date()))).sort((a,b)=>a.when.localeCompare(b.when));return (today?ws.slice(0,4):ws).map(w=>btn('<time>'+(today?w.when.slice(11):w.when.replace('T',' '))+'</time>'+logo(acct(w.a).p)+'<b>'+esc(w.title)+'</b>'+badge(w.status),'view:'+w.id,'slot tiny')).join('')||'<div class="empty">暂无排期</div>'}
@@ -541,8 +552,9 @@ let added={};if(kind==='accounts'){try{added.people=prepare(rec,people())}catch(
 locked=true;f.querySelector('[type=submit]').disabled=true;
 try{let obj={created:date(),id:uid(),...old,...rec};let items=old.id?db[kind].map(w=>w.id===old.id?obj:w):[obj,...db[kind]];if(kind==='accounts')choose(obj);await save({...db,...added,[kind]:items});if(kind==='tasks'&&(source.lead27||source===leadBrief27)&&!dirty27&&db.tasks.some(t=>t.id===obj.id))leadJob27(obj)}catch{$('error').textContent='保存失败，请检查浏览器存储空间'}finally{locked=false;f.querySelector('[type=submit]').disabled=false}}
 }
+document.addEventListener('input',e=>{if(e.target.id==='workSearch'){workSearch27=e.target.value;const pos=e.target.selectionStart;render();const el=$('workSearch');if(el){el.focus();el.setSelectionRange(pos,pos)}}});
 document.addEventListener('change',e=>{const sel=e.target.closest('[data-lead-field]');if(!sel)return;updateLead27(shownLeads27[+sel.dataset.leadIndex],sel.dataset.leadField,sel.value,sel)});
-function view(w){let a=acct(w.a);modal('作品详情','<div class="tags">'+badge(P[a.p]+' · '+a.title)+badge(w.status,true)+'</div><h2 class="word">'+esc(w.title)+'</h2><p class="muted">'+esc(w.when?.replace('T',' ')||'')+'</p>'+(w.img?'<img class="preview" referrerpolicy="no-referrer" src="'+esc(w.img)+'">':'')+'<pre>'+esc(w.body)+'</pre>'+link(w.url)+'<div class="tags">'+(w.body?btn('复制正文','copyWork:'+w.id,'primary'):'')+btn('编辑与排期','work:'+w.id)+btn('交给 Muse','from:'+w.id)+'</div>')}
+function view(w){let a=acct(w.a),u=useState27(w);const paras=String(w.body||'').split(/\n+/).map(t=>t.trim()).filter(Boolean).map(t=>/^【[^】]+】$/.test(t)?'<h4>'+esc(t)+'</h4>':'<p>'+esc(t)+'</p>').join('');modal('作品详情','<div class="tags">'+badge(P[a.p]+' · '+a.title)+badge(u,true)+'</div><div class="actions">'+(w.body?btn('复制图文','copyWork:'+w.id,'primary'):'')+(u!=='已使用'?btn('✓ 标记已使用','useDone:'+w.id):'')+(u!=='待发布'?btn('设为待发布','usePending:'+w.id):'')+btn('编辑与排期','work:'+w.id)+'</div><h2 class="word">'+esc(w.title)+'</h2>'+(w.img?'<img class="preview" referrerpolicy="no-referrer" src="'+esc(w.img)+'">':'')+'<div class="articleBody word">'+paras+'</div>'+link(w.url))}
 document.addEventListener('click',async e=>{
 let b=e.target.closest('[data-a]');if(!b){if(!e.target.closest('aside'))$('side').classList.remove('show');return}
 let [act,id]=b.dataset.a.split(':'),find=k=>db[k].find(w=>w.id===id);
@@ -557,6 +569,9 @@ if(act==='makeLead'){
  return editor('tasks',{},{a:r.a,title:r.title,url:r.url,lead27:r.url,body:'只围绕这条线索，核实原文后按目标平台和账号规则制作一篇待审稿。使用实际作品标题，正文以【可发布文案】开头，来源和说明放在【审核附注】之后。只交付，不发布。'})
 }
 if(act==='copyWork')return copyWork27(find('works'));
+if(act==='useFilter'){workUse27=id||'';render();return}
+if(act==='useDone')return setWorkUse27(id,'已发布');
+if(act==='usePending')return setWorkUse27(id,'已排期')
 if(act==='clockEdit')return clockEdit();
 if(act==='bookmark')return bookEditor((db.resources||[]).find(r=>r.id===id));
 if(act==='expand'){let i=+id,open=expanded.has(i);expanded.clear();if(!open)expanded.add(i);render();return}
