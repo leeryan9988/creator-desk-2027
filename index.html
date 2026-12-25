@@ -317,10 +317,10 @@ const leadBrief27={
  title:'【线索】TrendRadar 选题收集',
  body:'仅收集线索，不写稿、不配图。在共享 TrendRadar 最新简报筛选近期选题，逐条核实原始报道并去重。每份交付收集最多 5 条不同事件，多份之间不重复。线索先进入线索池，不归到某个具体账号；每条标注建议平台，只能从微信公众号、小红书、抖音、X、YouTube、其他中选一个。标题以【线索】开头，正文每条独占一行，严格按格式「【线索】选题标题｜建议平台：微信公众号；简报时间、榜单原题及切入点｜https://原始报道地址」。替换示例，不加编号，来源字段用首条原文，图片留空。没有可靠来源时停止并报告。只交付看板，不发布。'
 };
-const LEAD_PLATFORMS27=['微信公众号','小红书','抖音','X','YouTube','其他'],LEAD_STATUS27=['新线索','已收藏','待制作','制作中','待使用','已完成'];
+const LEAD_PLATFORMS27=['微信公众号','小红书','抖音','X','YouTube','其他'],LEAD_STATUS27=['新线索','已收藏','待制作','制作中','待使用'];
 let onlySaved27=false,shownLeads27=[],leadPlatform27='',leadStatus27='';
 function leadPlatformOf27(r){const m=String(r.body||'').match(/建议平台[:：]\s*([^；;｜|]+)/);const v=(r.leadPlatform||m?.[1]||'').trim();return LEAD_PLATFORMS27.includes(v)?v:'未分类'}
-function leadStatusOf27(r){const stored=r.leadStatus||db.materials.find(x=>x.url===r.url)?.leadStatus;if(stored==='已用')return '待使用';if(LEAD_STATUS27.includes(stored))return stored;const tasks=db.tasks.filter(t=>t.lead27===r.url);const made=tasks.flatMap(t=>db.works.filter(w=>w.job===t.id));if(made.some(w=>w.status==='已发布'))return '已完成';if(made.length)return '待使用';if(tasks.length)return '制作中';return db.materials.some(x=>x.url===r.url)?'已收藏':'新线索'}
+function leadStatusOf27(r){const stored=r.leadStatus||db.materials.find(x=>x.url===r.url)?.leadStatus;if(stored==='已用'||stored==='已完成')return '待使用';if(LEAD_STATUS27.includes(stored))return stored;const tasks=db.tasks.filter(t=>t.lead27===r.url);const made=tasks.flatMap(t=>db.works.filter(w=>w.job===t.id));if(made.length)return '待使用';if(tasks.length)return '制作中';return db.materials.some(x=>x.url===r.url)?'已收藏':'新线索'}
 function leadReport27(w){
  return /^【线索】/.test(w.title)&&/^【线索】.+[｜|].+[｜|]https:\/\/\S+\s*$/m.test(w.body||'')
 }
