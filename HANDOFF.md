@@ -13,6 +13,7 @@
 | 侧栏、卡片、账号切换 | render、platformNav、stat、choose、moveCard |
 | 内容与任务编辑 | editor、binding、followAccount、instruction |
 | 登录、刷新、冲突 | cloudMenu、poll27、syncSave、apply27、restore27、remembered27 |
+| 首次使用指引 | guide27、localCount27 |
 | 迁移 | checked、planMerge、previewImport |
 | Muse 授权与交付 | agentPanel、grant27、worker27 |
 
@@ -30,9 +31,9 @@
 
 > 请接手我的自动化看板项目「刘聪要在2027赚100万」。仓库：https://github.com/leeryan9988/creator-desk-2027 。先读 HANDOFF.md、AGENTS.md、PROGRESS.md、ROADMAP.md，核对 main 最新提交号与 PROGRESS.md 标注的基线是否一致，不一致先看差异并修正文档。保持原有 UI 风格，坚持免费、免维护，不要擅自删除或覆盖已有内容。一次只做一个小任务；收工时更新 PROGRESS.md（基线号、已完成、未验证）和 CHANGELOG.md，并汇报改动文件、测试结果、未验证项与回退办法。本次任务：<写任务>
 
-## 建议首个开发任务
+## 下一开发任务
 
-改善首次使用指引。在演示区、本地、云端分别显示数据位置。云端为空时，提示用户回到有记录的浏览器迁移，或导入该浏览器导出的备份。不能自动上传演示数据。先提交界面预览，不改数据库。
+首次使用指引已上线（092ba67）。下一步做 Muse 真实交付验收：先用一条无隐私测试任务单账号跑通，再双账号验证各取各的任务、成品不重复、撤销入口后旧码失效。启用入口前先检查该别名下已有任务，避免领取正式工作；真实登录由用户本人完成。
 
 ## 交付前自测
 
