@@ -738,12 +738,12 @@ async function restore27(){
  auth27=s;restoring27=busy27=true;
  $('side').innerHTML='';$('root').innerHTML='<div class="empty">正在恢复云端登录…</div>';
  try{
- const r=await rpc27('read');checked(r.doc);demo=false;home27();busy27=false;apply27(r)
+ let r=await rpc27('read');if(Array.isArray(r))r=r[0]||{};if(r.doc)checked(r.doc);demo=false;home27();busy27=false;apply27(r)
  }catch(e){
  auth27=null;sessionEnded27=false;busy27=false;
  if(e.ended){forget27(s);render();notify('登录已失效，请重新登录')}
  else{
- $('root').innerHTML='<div class="empty"><p>暂时无法连接云端，已保留登录状态。</p><div class="tags" style="justify-content:center">'+btn('重新连接','reconnect27','primary')+btn('使用本地工作区','local27')+btn('重新登录','reauth27')+'</div></div>'
+ $('root').innerHTML='<div class="empty"><p>暂时无法连接云端，已保留登录状态。'+esc(e.message||'')+'</p><div class="tags" style="justify-content:center">'+btn('重新连接','reconnect27','primary')+btn('使用本地工作区','local27')+btn('重新登录','reauth27')+'</div></div>'
  }
  }finally{restoring27=busy27=false}
 }
