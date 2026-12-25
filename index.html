@@ -45,6 +45,7 @@ header>.actions:last-child{justify-self:end}
 @media(max-width:1330px){header{grid-template-columns:1fr auto;height:auto;min-height:98px;padding:10px 0;row-gap:6px}.topPlatforms{grid-row:2;grid-column:1/-1}}
 @media(max-width:860px){.topPlatforms .platform small{display:none}}
 @media(max-width:560px){.nav.topPlatforms{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:5px}.topPlatforms .prow{border:1px solid var(--line)}.topPlatforms .branch{position:static}.topPlatforms .children{width:100%;left:0;right:0;top:100%}.topPlatforms .platform small{display:block}.nav.topPlatforms .prow button{padding:7px}.headername{font-size:12px}.resourceSearch{max-width:none}}
+.workTile{min-width:0}.workTile>.item{width:100%;height:auto}.workTile>.bare{width:100%;color:#bf3041;font-size:13px}.workGroup{margin:22px 0}.workGroup h2{margin-bottom:12px}
 </style></head><body><aside id="side"></aside><main id="root"></main><dialog id="dlg"></dialog><div role="status" id="toast"></div><script>'use strict';
 const $=id=>document.getElementById(id),name='刘聪要在2027赚100万',P=['X','YouTube','小红书','抖音'],S=['选题','制作中','待审核','已排期','已发布'],paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 6h7l2 2h9v12H3z','M4 5h16v16H4z M8 3v4m8-4v4M4 11h16','M12 2q1 9 10 10-9 1-10 10-1-9-10-10Q11 11 12 2z','M12 4v16M4 12h16','M3 6h18M3 12h18M3 18h18','M5 5l14 14M5 19L19 5','M3 17l6-6 4 4 8-10M14 5h7v7','M12 3v11m-5-5 5 5 5-5M4 15v6h16v-6'];
 const icon=(i,n=18)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>',esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),btn=(text,action,cls='')=>'<button type="button" class="'+cls+'" data-a="'+action+'">'+text+'</button>',badge=(t,n=false)=>'<span class="tag '+(n?'neutral':'')+'">'+esc(t)+'</span>',logo=i=>'<span class="brandicon i'+i+'">'+['𝕏','▶','小红书','♪'][i]+'</span>',uid=()=>crypto.randomUUID(),date=(offset=0)=>new Date(Date.now()+28800000+offset*86400000).toISOString().slice(0,10),valid=u=>/^https:\/\/[^\s]+$/i.test(u),link=u=>valid(u)?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">打开原始链接 ↗</a>':'';
@@ -236,7 +237,7 @@ function pick(id){return '<label>Muse 执行账号<select name="owner">'+options
 function teamForm(job){
 modal(job?'分配任务':'添加 Muse 账号','<form id="teamform">'+(job?pick(job.owner):field('title','账号别名，例如 01 · 图文（不要填密码）','','text',true))+'<span id="hint"></span><button class="primary">保存</button></form>');
 $('teamform').onsubmit=e=>{e.preventDefault();if(locked||busy27)return;let f=e.target,t=f.elements.title?.value?.trim();if(!job&&(!t||people().some(p=>p.title===t)))return $('hint').textContent='请填写不同的账号别名';locked=true;let submit=f.querySelector('button');submit.disabled=true;try{let data=job?{...db,tasks:db.tasks.map(w=>w.id===job.id?{...w,owner:f.elements.owner.value}:w)}:{...db,people:[...people(),{id:uid(),title:t}]};lane='';save(data)}catch{$('hint').textContent='保存失败，请检查存储空间'}finally{locked=false;submit.disabled=false}}
-}const acct=id=>db.accounts.find(a=>a.id===id),visible=w=>!acct(w.a)?.archived&&(account?w.a===account:platform<0||acct(w.a)?.p===platform),group=()=>db.works.filter(visible),options=(arr,v)=>arr.map(([id,t])=>'<option value="'+esc(id)+'" '+(id===v?'selected':'')+'>'+esc(t)+'</option>').join(''),sel=(k,t,arr,v)=>'<label>'+t+'<select name="'+k+'" required>'+options(arr,v)+'</select></label>',field=(k,t,v='',type='text',req=false)=>'<label>'+t+(type==='area'?'<textarea name="'+k+'"':'<input type="'+type+'" name="'+k+'" value="'+esc(v)+'"')+(req?' required':'')+'>'+(type==='area'?esc(v)+'</textarea>':'')+'</label>';
+}const acct=id=>db.accounts.find(a=>a.id===id),visible=w=>!acct(w.a)?.archived&&(account?w.a===account:platform<0||acct(w.a)?.p===platform),group=()=>db.works.filter(w=>visible(w)&&!leadReport27(w)),options=(arr,v)=>arr.map(([id,t])=>'<option value="'+esc(id)+'" '+(id===v?'selected':'')+'>'+esc(t)+'</option>').join(''),sel=(k,t,arr,v)=>'<label>'+t+'<select name="'+k+'" required>'+options(arr,v)+'</select></label>',field=(k,t,v='',type='text',req=false)=>'<label>'+t+(type==='area'?'<textarea name="'+k+'"':'<input type="'+type+'" name="'+k+'" value="'+esc(v)+'"')+(req?' required':'')+'>'+(type==='area'?esc(v)+'</textarea>':'')+'</label>';
 function notify(t){clearTimeout(timer);$('toast').textContent=t;timer=setTimeout(()=>$('toast').textContent='',3200)}
 function modal(t,body){$('dlg').innerHTML='<div class="row"><h2>'+t+'</h2>'+btn(icon(6),'close','bare')+'</div>'+body;if(!$('dlg').open)$('dlg').showModal()}
 function save(data){if(auth27)return syncSave(data);localStorage.setItem('lc27-'+demo,JSON.stringify(data));db=data;$('dlg').close();render();notify(demo?'已保存到演示区':'已保存到此浏览器')}
@@ -253,7 +254,7 @@ function platformNav(p,i){
  (open?'<div class="children">'+rows.map(a=>'<div class="child '+(a.id===account?'active':'')+'">'+btn('<span>'+esc(a.title)+'</span>','go:'+a.id)+'<button data-a="archive:'+a.id+'" aria-label="移除并归档 '+esc(a.title)+'" title="移除并归档">−</button></div>').join('')+btn('＋ 添加账号','add:'+i,'plus')+(hidden.length?btn('已归档 · '+hidden.length,'hidden:'+i,'muted'):'')+'</div>':'')+'</div>'
 }
 function stat(a){
- const ws=db.works.filter(w=>w.a===a.id),v=Array.from({length:7},(_,k)=>ws.filter(w=>w.created===date(k-6)).length);
+ const ws=db.works.filter(w=>w.a===a.id&&!leadReport27(w)),v=Array.from({length:7},(_,k)=>ws.filter(w=>w.created===date(k-6)).length);
  return '<div class="accountCard" data-id="'+a.id+'">'+btn('<span class="actions">'+logo(a.p)+'<b>'+esc(a.title)+'</b></span><span class="meta">'+P[a.p]+badge(a.track)+'</span>'+ownerLine(a)+'<strong>'+v.reduce((x,y)=>x+y,0)+'</strong><small>近 7 天新增</small>'+spark(v),'go:'+a.id,'stat')+
  '<button class="grip" title="拖动排序，或使用方向键" aria-label="拖动排序 '+esc(a.title)+'"><svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor">'+[4,10,16].map(y=>'<circle cx="4" cy="'+y+'" r="1.55"/><circle cx="10" cy="'+y+'" r="1.55"/>').join('')+'</svg></button></div>'
 }
@@ -310,9 +311,93 @@ document.addEventListener('keydown',e=>{
 function chart(){let ws=group(),vs=Array.from({length:days},(_,i)=>{let d=date(i-days+1),all=ws.filter(w=>w.created===d);return [d,all.length,all.filter(w=>w.status==='已发布').length]}),max=Math.max(4,Math.ceil(Math.max(...vs.map(v=>v[1]))/4)*4);
 return '<div class="panel"><div class="row"><h2>创作趋势</h2><div class="toggle">'+[7,28].map(n=>btn(n+' 天','days'+n,n===days?'on':'')).join('')+'</div></div><div class="legend"><span><i class="dot"></i>已发布</span><span><i class="dot" style="background:#ffdfe1"></i>未发布</span>按创建日 · 篇 / 条</div><div class="chart">'+[0,1,2,3,4].map(i=>'<div class="grid" style="bottom:'+25*i+'%"><small>'+max*i/4+'</small></div>').join('')+vs.map(([d,n,s],i)=>'<div class="col" title="'+d+' 新增 '+n+' · 已发布 '+s+'"><div class="bar" style="height:'+n/max*100+'%"><i style="height:'+100*s/(n||1)+'%"></i></div><small>'+(days===7||i%5===0?d.slice(5).replace('-','/'):'')+'</small></div>').join('')+'</div></div>'}
 function cover(i){let colors=[['#202333','#807eff'],['#b3dfed','#257894'],['#ffe7cd','#c87952'],['#ffcab7','#bc485c']][i];return '<svg viewBox="0 0 240 130" class="cover" aria-hidden="true"><rect width="240" height="130" fill="'+colors[0]+'"/><g fill="'+colors[1]+'">'+[Array.from({length:14},(_,j)=>'<ellipse cx="120" cy="65" rx="82" ry="26" fill="none" stroke="#b4abff" transform="rotate('+j*12+' 120 65)"/>').join(''),'<circle cx="166" cy="40" r="25" fill="#fffbe7"/><path d="M0 82Q62 45 119 85T240 72V130H0"/><path fill="#155671" d="M0 90Q52 123 123 90T240 90V130H0"/>','<path d="M61 130V64a39 39 0 0 1 78 0v66"/><path fill="#fff7e9" d="M76 130V64a32 32 0 0 1 64 0v66"/><circle cx="166" cy="88" r="25"/><path fill="#844d37" d="M0 110H240V130H0"/>','<circle cx="121" cy="57" r="32" fill="#fff7da"/><path d="M0 86L48 46 117 88 195 54 240 78V130H0"/><path fill="#633847" d="M0 73L86 101 211 73 240 82V130H0"/><path fill="#ffddb8" d="M78 130L149 88 116 130"/>'][i]+'</g></svg>'}
-function gallery(ws){return '<div class="gallery">'+(ws.map(w=>{let a=acct(w.a);return btn((w.img?'<img loading="lazy" class="cover" referrerpolicy="no-referrer" src="'+esc(w.img)+'">':cover(a.p))+'<div class="info"><h3>'+esc(w.title)+'</h3><div class="row tiny"><span class="actions">'+logo(a.p)+esc(a.track)+'</span>'+badge(w.status)+'</div></div>','view:'+w.id,'item')}).join('')||'<div class="empty">这里还没有作品</div>')+'</div>'}
+const leadBrief27={
+ title:'【线索】TrendRadar 选题收集',
+ body:'仅收集线索，不写稿、不配图。在共享 TrendRadar 最新简报按账号定位筛选近期选题，逐条核实原始报道并去重。每份交付收集最多 5 条不同事件，多份之间不重复。标题以【线索】开头，正文每条独占一行，严格按格式「【线索】选题标题｜简报时间、平台、榜单原题及切入点｜https://原始报道地址」。替换示例，不加编号，来源字段用首条原文，图片留空。没有可靠来源时停止并报告。只交付看板，不发布。'
+};
+let onlySaved27=false,shownLeads27=[];
+function leadReport27(w){
+ return /^【线索】/.test(w.title)&&/^【线索】.+[｜|].+[｜|]https:\/\/\S+\s*$/m.test(w.body||'')
+}
+function leads27(){
+ const rows=[],seen=new Set();
+ function add(w,title,body,url){
+  title=title.trim();url=url.trim();
+  if(!title||!valid(url)||seen.has(url))return;
+  seen.add(url);rows.push({title,body:body.trim(),url,a:w.a,created:w.created})
+ }
+ for(const w of db.works.filter(visible)){
+  const text=String(w.body||'');
+  if(leadReport27(w)){
+   for(const line of text.split(/\r?\n/)){
+    const m=line.trim().match(/^【线索】([^｜|]+)[｜|](.+?)[｜|](https:\/\/\S+)$/);
+    if(m)add(w,m[1],m[2],m[3])
+   }
+  }else if(w.status==='选题'&&valid(w.url))add(w,w.title,text,w.url);
+  else if(/【[^】]*选题[^】]*】/.test(text)){
+   const section=text.split(/【[^】]*选题[^】]*】/)[1].split('【')[0];
+   for(const line of section.split(/(?:^|\s)\s*\d{1,2}[.、．]\s+/).slice(1)){
+    const url=line.match(/https:\/\/[^\s，。；）】]+/)?.[0];
+    if(url)add(w,line.split(/来源|https:|\n/)[0].trim().slice(0,110),'来自已交付稿件的备选题',url)
+   }
+  }
+ }
+ for(const r of db.materials.filter(visible))if(r.lead27)add(r,r.title,r.body||'',r.url);
+ return rows
+}
+function leadDesk27(){
+ const saved=new Set(db.materials.filter(visible).map(r=>r.url));
+ shownLeads27=leads27();
+ const list=shownLeads27.map((r,i)=>{
+  const fav=saved.has(r.url),a=acct(r.a);
+  if(onlySaved27&&!fav)return '';
+  const tasks=db.tasks.filter(t=>t.lead27===r.url&&visible(t));
+  return '<article class="museCard word"><small>'+esc([P[a.p],a.title,r.created].filter(Boolean).join(' · '))+'</small><h3>'+esc(r.title)+'</h3><p>'+esc(r.body)+'</p><div class="actions">'+link(r.url)+(fav?badge('已收藏'):btn('收藏','starLead:'+i))+btn('生产','makeLead:'+i,'primary')+'</div>'+tasks.map(t=>{
+   const w=db.works.find(x=>x.job===t.id),dest=acct(t.a);
+   return '<div class="tags">'+badge(P[dest.p]+' · '+dest.title)+' '+(w?btn('查看作品','view:'+w.id):btn(taskState(t)+' · 查看任务','leadJob:'+t.id))+'</div>'
+  }).join('')+'</article>'
+ }).join('');
+ return '<div class="row flow"><div class="actions">'+btn('全部线索 '+shownLeads27.length,'leadAll',onlySaved27?'':'active')+btn('已收藏 '+shownLeads27.filter(r=>saved.has(r.url)).length,'leadFav',onlySaved27?'active':'')+'</div><div class="actions">'+btn('定时收集','leadPlan')+btn('收集线索','leadCollect','primary')+'</div></div><p class="muted">用 Muse 收集 TrendRadar 选题，回传后自动归入这里。收藏同步到素材与对标。生产后在作品库审核、复制。</p><div class="list">'+(list||'<div class="empty">'+(onlySaved27?'还没有收藏线索':'暂无选题，点击「收集线索」创建首次收集任务')+'</div>')+'</div>'
+}
+async function starLead27(r,b){
+ if(!r||locked||busy27||db.materials.some(x=>visible(x)&&x.url===r.url))return;
+ locked=true;b.disabled=true;
+ try{await save({...db,materials:[{...r,created:date(),id:uid(),lead27:true},...db.materials]})}
+ catch{notify('收藏失败，请重试')}finally{locked=false;b.disabled=false}
+}
+function leadJob27(t){
+ if(t)modal('Muse 任务','<p id="launchHint" role="status">点击启动任务后，在对应 Muse 对话粘贴并发送。交付后到作品库查看。</p>'+taskCard(t))
+}
+function publishText27(w){
+ const text=String(w.body||'').trim();
+ const parts=text.split(/【(?:可发布文案|[^】\n]*X[^】\n]*(?:文案|帖子|正文)[^】\n]*|发布正文|发布文案)】/i);
+ return parts.at(-1).split(/【(?:审核附注|参考来源|配图说明|配图|选题说明)】/)[0].replace(/\n\s*[-—]{2,}\s*$/,'').trim()
+}
+async function copyWork27(w){
+ const text=publishText27(w);
+ if(!text)return notify('暂无可复制的正文');
+ try{await navigator.clipboard.writeText(text);notify('正文已复制，请在发布前核对')}
+ catch{modal('请手动复制正文','<textarea readonly style="min-height:240px">'+esc(text)+'</textarea>')}
+}
+function library27(ws,accounts){
+ const byAccount=new Map();
+ for(const w of ws){
+  if(filter&&w.status!==filter)continue;
+  if(!byAccount.has(w.a))byAccount.set(w.a,[]);
+  byAccount.get(w.a).push(w)
+ }
+ const groups=accounts.filter(a=>byAccount.has(a.id)).sort((a,b)=>a.p-b.p).map(a=>{
+  const items=byAccount.get(a.id);
+  return '<section class="workGroup"><h2 style="overflow-wrap:anywhere">'+P[a.p]+' · '+esc(a.title)+'　'+badge(items.length)+'</h2>'+gallery(items)+'</section>'
+ }).join('');
+ return '<div class="tags" role="group" aria-label="作品平台">'+['全部平台',...P].map((p,i)=>btn(p,'scope:'+(i-1),platform===i-1?'active':'')).join('')+
+ '<select id="account" aria-label="作品账号" style="width:auto;max-width:100%">'+options([['','全部账号'],...accounts.map(a=>[a.id,P[a.p]+' · '+a.title+(a.track&&a.track!=='暂无'?' / '+a.track:'')])],account)+'</select></div>'+
+ '<div class="tags" role="group" aria-label="作品状态">'+['',...S].map((s,i)=>btn((s||'全部')+' '+ws.filter(w=>!s||w.status===s).length,'f'+i,filter===s?'active':'')).join('')+'</div>'+
+ (groups||'<div class="empty">当前筛选下暂无作品</div>')
+}
+function gallery(ws){return '<div class="gallery">'+(ws.map(w=>{let a=acct(w.a);const card=btn((w.img?'<img loading="lazy" class="cover" referrerpolicy="no-referrer" src="'+esc(w.img)+'">':cover(a.p))+'<div class="info"><h3>'+esc(w.title)+'</h3><div class="row tiny"><span class="actions">'+logo(a.p)+(page===1?'<span style="overflow-wrap:anywhere">'+esc(a.title)+'</span>':esc(a.track))+'</span>'+badge(w.status)+'</div></div>','view:'+w.id,'item');return page===1?'<div class="workTile">'+card+(w.body?btn('复制正文','copyWork:'+w.id,'bare'):'')+'</div>':card}).join('')||'<div class="empty">这里还没有作品</div>')+'</div>'}
 function schedule(today){let ws=group().filter(w=>w.when&&w.status==='已排期'&&(!today||w.when.startsWith(date()))).sort((a,b)=>a.when.localeCompare(b.when));return (today?ws.slice(0,4):ws).map(w=>btn('<time>'+(today?w.when.slice(11):w.when.replace('T',' '))+'</time>'+logo(acct(w.a).p)+'<b>'+esc(w.title)+'</b>'+badge(w.status),'view:'+w.id,'slot tiny')).join('')||'<div class="empty">暂无排期</div>'}
-let pages=['运营总览','作品库','发布日历','Muse 任务','素材与对标','资讯信息','工具收集'];
+let pages=['运营总览','作品库','发布日历','Muse 任务','素材与对标','资讯信息','工具收集','自媒体线索'];
 function localCount27(){try{let d=JSON.parse(localStorage.getItem('lc27-false')||'null');return d?['accounts','works','materials','tasks','plans','resources'].reduce((n,k)=>n+(Array.isArray(d[k])?d[k].length:0),0):0}catch{return 0}}
 function guide27(){
 if(auth27){
@@ -381,15 +466,16 @@ function closePlatforms(){
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlatforms()});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-a^="expand:"]'))closePlatforms()},true);
 function render(){
-let ws=group(),review=ws.filter(w=>w.status==='待审核'),title=platform>=0&&page===0?P[platform]+' · '+(acct(account)?.title||'工作台'):pages[page],nav=(i,j)=>btn(icon(j)+pages[i],'nav'+i,page===i&&platform<0?'active':'');
-$('side').innerHTML='<div class="brand"><span class="logo">'+icon(7,25)+'</span><b>刘聪要在<br><strong>2027赚100万</strong></b></div><div class="nav">'+nav(0,0)+nav(1,1)+nav(4,1)+nav(2,2)+nav(3,3)+nav(5,1)+nav(6,0)+'</div><div class="bottom">'+(!auth27?btn(demo?'进入我的工作区 →':'查看演示','mode','bare'):'')+clockPanel()+btn(icon(8)+'导出备份','export','bare')+'</div>';tickClock();
+let ws=group(),review=ws.filter(w=>w.status==='待审核'),title=platform>=0&&page===0?P[platform]+' · '+(acct(account)?.title||'工作台'):pages[page],nav=(i,j)=>btn(icon(j)+pages[i],'nav'+i,page===i&&(platform<0||i===1)?'active':'');
+$('side').innerHTML='<div class="brand"><span class="logo">'+icon(7,25)+'</span><b>刘聪要在<br><strong>2027赚100万</strong></b></div><div class="nav">'+nav(0,0)+nav(7,1)+nav(1,1)+nav(4,1)+nav(2,2)+nav(3,3)+nav(5,1)+nav(6,0)+'</div><div class="bottom">'+(!auth27?btn(demo?'进入我的工作区 →':'查看演示','mode','bare'):'')+clockPanel()+btn(icon(8)+'导出备份','export','bare')+'</div>';tickClock();
 let body='',accounts=activeAccounts().filter(a=>platform<0||a.p===platform);
-if(platform>=0)body+='<div class="tags">'+['总览','作品','素材与对标','排期','Muse 任务'].map((t,i)=>btn(t,'sub'+[0,1,4,2,3][i],[0,1,4,2,3][i]===page?'active':'')).join('')+'<select id="account" aria-label="切换账号">'+options([['','全部账号'],...accounts.map(a=>[a.id,a.title+' · '+a.track])],account)+'</select>'+btn('＋ 添加账号','account')+'</div>';
+if(platform>=0&&page!==1)body+='<div class="tags">'+['总览','作品','素材与对标','排期','Muse 任务'].map((t,i)=>btn(t,'sub'+[0,1,4,2,3][i],[0,1,4,2,3][i]===page?'active':'')).join('')+'<select id="account" aria-label="切换账号">'+options([['','全部账号'],...accounts.map(a=>[a.id,a.title+' · '+a.track])],account)+'</select>'+btn('＋ 添加账号','account')+'</div>';
 if(page===0){
 body+=(platform<0?guide27():'');
 body+=platform<0?overview():'<div class="list">'+accounts.filter(a=>!account||a.id===account).map(a=>'<div class="panel row"><div class="word"><b>'+esc(a.title)+'</b> '+badge(a.track)+ownerLine(a)+'<p class="muted">'+esc(a.rule||'未设置创作规则')+'</p></div>'+'<div class="actions">'+btn(bound(a.id)?'更换 Muse':'绑定 Muse','edit:'+a.id,'active')+btn('编辑账号','edit:'+a.id)+btn('归档','archive:'+a.id,'muted')+'</div>'+'</div>').join('')+'</div>';
 body+='<div class="split">'+chart()+'<div class="panel"><div class="row"><h2>今日排期</h2>'+btn('查看日历 →','sub2','bare muted')+'</div>'+schedule(true)+'</div></div><div class="section"><h2>待审核作品　'+badge(review.length)+'</h2>'+btn('全部作品 →','sub1','bare muted')+'</div>'+gallery(review.slice(0,4))}
-if(page===1)body+='<div class="tags">'+['',...S].map((s,i)=>btn((s||'全部')+' '+ws.filter(w=>!s||w.status===s).length,'f'+i,filter===s?'active':'')).join('')+'</div>'+gallery(ws.filter(w=>!filter||w.status===filter));
+if(page===7)body+=leadDesk27();
+if(page===1)body+=library27(ws,accounts);
 if(page===2)body+='<div class="panel"><h2>发布安排 · 北京时间</h2><p class="muted">仅记录计划，不会自动发布。</p>'+schedule(false)+'</div>';
 if(page===3)body+=taskDesk();if(page===5||page===6)body+=resourcePage();
 if(page===4){body+='<div class="panel"><div class="row"><h2>素材与对标</h2>'+btn('＋ 收藏链接','materials')+'</div><p class="muted">每条链接独立关联账号和赛道。</p><div class="list">'+(db.materials.filter(visible).map(w=>'<div class="flow word"><b>'+esc(w.title)+'</b> '+badge(P[acct(w.a).p]+' · '+acct(w.a).title)+'<p>'+esc(w.body)+'</p>'+link(w.url) +btn('转为任务','from:'+w.id,'bare')+'</div>').join('')||'<div class="empty">暂无记录</div>')+'</div></div>'}
@@ -401,9 +487,10 @@ let accounts=activeAccounts().filter(a=>(platform<0||a.p===platform)&&(!account|
 if(kind!=='accounts'&&!accounts.length){editor('accounts');return}
 let form=kind==='accounts'?sel('p','平台',P.map((p,i)=>[i,p]),old.p??Math.max(0,platform))+field('title','账号名称',old.title,'text',true)+field('track','赛道',old.track,'text',true)+binding(old)+field('rule','账号人设和创作规则',old.rule,'area'):
 sel('a','所属平台 / 账号 / 赛道',accounts.map(a=>[a.id,P[a.p]+' · '+a.title+' / '+a.track]),old.a||source.a||account)+field('title','标题',old.title||source.title,'text',true)+field('body',kind==='tasks'?'给 Muse 的任务要求':kind==='works'?'作品正文 / 脚本':'素材备注',old.body||source.body,'area',kind==='tasks')+field('url','来源或成品链接（HTTPS）',old.url||source.url,'url',kind==='materials');
-if(kind==='tasks')form='<div class="actions">'+badge('单次任务')+btn('改为定时任务','plan')+'</div>'+form;
+if(kind==='tasks')form='<div class="actions">'+badge('单次任务')+(source.lead27?'':btn('改为定时任务','plan'))+'</div>'+form;
 if(kind==='tasks')form+=pick(bound(source.a||account||accounts[0].id))+'<small>默认跟随所选账号，可为本次任务改派。</small>';if(kind==='works')form+=field('img','封面图片直链（HTTPS，可选）',old.img,'url')+sel('status','阶段',S.map(s=>[s,s]),old.status||(source.id?'待审核':'选题'))+field('when','计划时间（北京时间，已排期必填）',old.when,'datetime-local');
 modal(({accounts:'账号与赛道',works:'创作内容',tasks:'Muse 任务',materials:'素材与对标'})[kind],'<form id="entry">'+form+'<span id="error" class="muted"></span><button class="primary" type="submit">保存到'+(demo?'演示区':'我的工作区')+'</button></form>');
+if(kind==='tasks'&&(source.lead27||source===leadBrief27))$('entry').querySelector('[type=submit]').textContent=source.lead27?'创建生产任务':'创建收集任务';
 if(kind==='accounts'&&(old.id||old.p!=null||platform>=0))$('entry').elements.p.disabled=true;
 const formNode=$('entry');
 if(kind==='accounts'){
@@ -411,30 +498,45 @@ if(kind==='accounts'){
  fields.muse.onchange=()=>{let add=fields.muse.value==='new';$('aliasBox').hidden=!add;fields.aliasName.disabled=!add;fields.aliasName.required=add;if(add)fields.aliasName.focus()}
 }
 if(kind==='tasks'){followAccount(formNode);formNode.elements.a.onchange=()=>followAccount(formNode)}
-$('entry').onsubmit=e=>{e.preventDefault();if(locked||busy27)return;let f=e.target,rec=Object.fromEntries(new FormData(f));for(let k in rec)rec[k]=rec[k].trim();if(!rec.title||rec.track===''||(kind==='tasks'&&!rec.body))return $('error').textContent='请填写必填信息';if([rec.img,rec.url].some(u=>u&&!valid(u)))return $('error').textContent='请填写 https:// 开头的链接';if(rec.status==='已排期'&&!rec.when)return $('error').textContent='请选择计划时间';if(kind==='tasks')lane=rec.owner||'';if(kind==='accounts')rec.p=Number(f.elements.p.value);
+$('entry').onsubmit=async e=>{e.preventDefault();if(locked||busy27||!e.target.isConnected)return;let f=e.target,rec=Object.fromEntries(new FormData(f));for(let k in rec)rec[k]=rec[k].trim();if(!rec.title||rec.track===''||(kind==='tasks'&&!rec.body))return $('error').textContent='请填写必填信息';if([rec.img,rec.url].some(u=>u&&!valid(u)))return $('error').textContent='请填写 https:// 开头的链接';if(rec.status==='已排期'&&!rec.when)return $('error').textContent='请选择计划时间';if(kind==='tasks'&&source.lead27){
+ const existing=db.tasks.find(t=>t.a===rec.a&&t.lead27===source.lead27);
+ if(existing)return leadJob27(existing);
+ rec.lead27=source.lead27
+}
+if(kind==='tasks')lane=rec.owner||'';if(kind==='accounts')rec.p=Number(f.elements.p.value);
 let added={};if(kind==='accounts'){try{added.people=prepare(rec,people())}catch(err){$('error').textContent=err.message;return}}
 locked=true;f.querySelector('[type=submit]').disabled=true;
-try{let obj={created:date(),id:uid(),...old,...rec};let items=old.id?db[kind].map(w=>w.id===old.id?obj:w):[obj,...db[kind]];if(kind==='accounts')choose(obj);save({...db,...added,[kind]:items})}catch{$('error').textContent='保存失败，请检查浏览器存储空间'}finally{locked=false;f.querySelector('[type=submit]').disabled=false}}
+try{let obj={created:date(),id:uid(),...old,...rec};let items=old.id?db[kind].map(w=>w.id===old.id?obj:w):[obj,...db[kind]];if(kind==='accounts')choose(obj);await save({...db,...added,[kind]:items});if(kind==='tasks'&&(source.lead27||source===leadBrief27)&&!dirty27&&db.tasks.some(t=>t.id===obj.id))leadJob27(obj)}catch{$('error').textContent='保存失败，请检查浏览器存储空间'}finally{locked=false;f.querySelector('[type=submit]').disabled=false}}
 }
-function view(w){let a=acct(w.a);modal('作品详情','<div class="tags">'+badge(P[a.p]+' · '+a.title)+badge(w.status,true)+'</div><h2 class="word">'+esc(w.title)+'</h2><p class="muted">'+esc(w.when?.replace('T',' ')||'')+'</p>'+(w.img?'<img class="preview" referrerpolicy="no-referrer" src="'+esc(w.img)+'">':'')+'<pre>'+esc(w.body)+'</pre>'+link(w.url)+'<div class="tags">'+btn('编辑与排期','work:'+w.id,'primary')+btn('交给 Muse','from:'+w.id)+'</div>')}
+function view(w){let a=acct(w.a);modal('作品详情','<div class="tags">'+badge(P[a.p]+' · '+a.title)+badge(w.status,true)+'</div><h2 class="word">'+esc(w.title)+'</h2><p class="muted">'+esc(w.when?.replace('T',' ')||'')+'</p>'+(w.img?'<img class="preview" referrerpolicy="no-referrer" src="'+esc(w.img)+'">':'')+'<pre>'+esc(w.body)+'</pre>'+link(w.url)+'<div class="tags">'+(w.body?btn('复制正文','copyWork:'+w.id,'primary'):'')+btn('编辑与排期','work:'+w.id)+btn('交给 Muse','from:'+w.id)+'</div>')}
 document.addEventListener('click',async e=>{
 let b=e.target.closest('[data-a]');if(!b){if(!e.target.closest('aside'))$('side').classList.remove('show');return}
 let [act,id]=b.dataset.a.split(':'),find=k=>db[k].find(w=>w.id===id);
+if(act==='leadAll'||act==='leadFav'){onlySaved27=act==='leadFav';render();return}
+if(act==='leadCollect')return editor('tasks',{},leadBrief27);
+if(act==='leadPlan')return planForm({},leadBrief27);
+if(act==='starLead')return starLead27(shownLeads27[id],b);
+if(act==='leadJob')return leadJob27(find('tasks'));
+if(act==='makeLead'){
+ const r=shownLeads27[id];if(!r)return;
+ return editor('tasks',{},{a:r.a,title:r.title,url:r.url,lead27:r.url,body:'只围绕这条线索，核实原文后按目标平台和账号规则制作一篇待审稿。使用实际作品标题，正文以【可发布文案】开头，来源和说明放在【审核附注】之后。只交付，不发布。'})
+}
+if(act==='copyWork')return copyWork27(find('works'));
 if(act==='clockEdit')return clockEdit();
 if(act==='bookmark')return bookEditor((db.resources||[]).find(r=>r.id===id));
 if(act==='expand'){let i=+id,open=expanded.has(i);expanded.clear();if(!open)expanded.add(i);render();return}
 if(act==='menu')return $('side').classList.toggle('show');
 $('side').classList.remove('show');
-if(act==='go'){choose(acct(id));render();return}
+if(act==='go'){const library=page===1;choose(acct(id));if(library)page=1;render();return}
 if(act==='add')return editor('accounts',{p:+id});
 if(act==='archive')return archiveAsk(id);
 if(act==='hidden')return showArchive(+id);
 if(act==='hide'||act==='restore')return setArchived(id,act==='hide');
 if(act==='close')return $('dlg').close();
 if(act==='lane'){lane=id;render();return}if(act==='person')return teamForm();if(act==='assign')return teamForm(find('tasks'));if(act==='mode'){expanded.clear();lane='';demo=!demo;localStorage.mode=demo?'demo':'mine';db=load();platform=-1;account=filter='';page=0}
-if(/^nav/.test(act)){lane='';page=+act.slice(3);platform=-1;account=filter=''}
+if(/^nav/.test(act)){onlySaved27=false;lane='';page=+act.slice(3);platform=-1;account=filter=''}
 if(/^sub/.test(act)){page=+act.slice(3);filter=''}
-if(/^p\d/.test(act)){platform=+act[1];expanded.clear();lane='';account=filter='';page=0}
+if(act==='scope'||/^p\d/.test(act)){platform=act==='scope'?Number(id):+act[1];expanded.clear();lane='';account=filter='';if(page!==1)page=0}
 if(/^f\d/.test(act))filter=S[+act[1]-1]||'';
 if(act.startsWith('days'))days=+act.slice(4);
 if(act==='account'||act==='edit')return editor('accounts',acct(id));
@@ -463,7 +565,7 @@ if(act==='copy'){const w=find('tasks');return deliver(instruction(w),w.owner)}
 if(act==='batch')return batch(id);
 if(act==='export'){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download=name+(demo?'演示':'备份')+date()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
 render()});
-document.addEventListener('change',e=>{if(e.target.id==='account'){account=e.target.value;lane='';render()}});
+document.addEventListener('change',e=>{if(e.target.id==='account'){account=e.target.value;lane='';if(page===1){filter='';if(account)platform=acct(account).p}render()}});
 const tables=['accounts','people','materials','tasks','works','plans','resources'],emptyDesk=()=>({accounts:[],people:[],materials:[],tasks:[],works:[]});
 function checked(data){
  const result=emptyDesk();
