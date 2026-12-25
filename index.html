@@ -327,7 +327,7 @@ function leads27(){
  function add(w,title,body,url){
   title=title.trim();url=url.trim();
   if(!title||!valid(url)||seen.has(url))return;
-  seen.add(url);rows.push({title,body:body.trim(),url,a:w.a,created:w.created,leadPlatform:w.leadPlatform,leadStatus:w.leadStatus})
+  seen.add(url);rows.push({title,body:body.trim(),url,a:w.a,created:w.created,batch:w.batch||w.title,leadPlatform:w.leadPlatform,leadStatus:w.leadStatus})
  }
  for(const w of db.works.filter(w=>!acct(w.a)?.archived)){
   const text=String(w.body||'');
@@ -355,19 +355,31 @@ function leadDesk27(){
  const byStatus=v=>shownLeads27.filter(r=>leadStatusOf27(r)===v).length;
  const platformBar='<div class="actions">'+btn('全部平台 '+shownLeads27.length,'leadPlatform:',leadPlatform27?'':'active')+['未分类',...LEAD_PLATFORMS27].map(v=>btn(v+' '+byPlatform(v),'leadPlatform:'+v,leadPlatform27===v?'active':'')).join('')+'</div>';
  const statusBar='<div class="actions">'+btn('全部状态','leadStatus:',leadStatus27?'':'active')+LEAD_STATUS27.map(v=>btn(v+' '+byStatus(v),'leadStatus:'+v,leadStatus27===v?'active':'')).join('')+'</div>';
- const list=shownLeads27.map((r,i)=>{
-  const platform=leadPlatformOf27(r),status=leadStatusOf27(r),a=acct(r.a);
-  if(leadPlatform27&&platform!==leadPlatform27)return '';
-  if(leadStatus27&&status!==leadStatus27)return '';
+ const card=(r,i)=>{
+  const platform=leadPlatformOf27(r),status=leadStatusOf27(r);
   const tasks=db.tasks.filter(t=>t.lead27===r.url);
   const platformOptions=['未分类',...LEAD_PLATFORMS27].map(v=>'<option value="'+v+'"'+(v===platform?' selected':'')+'>'+v+'</option>').join('');
   const statusOptions=LEAD_STATUS27.map(v=>'<option value="'+v+'"'+(v===status?' selected':'')+'>'+v+'</option>').join('');
-  return '<article class="museCard word"><div class="tags">'+badge(platform)+badge(status,true)+'</div><h3>'+esc(r.title)+'</h3><p>'+esc(r.body)+'</p><small>'+esc(['来源 '+(a?P[a.p]+' · '+a.title:'线索池'),r.created].filter(Boolean).join(' · '))+'</small><div class="actions">'+link(r.url)+btn('收藏','starLead:'+i)+btn('派到账号制作','makeLead:'+i,'primary')+'</div><div class="actions"><label>平台 <select data-lead-field="leadPlatform" data-lead-index="'+i+'">'+platformOptions+'</select></label><label>状态 <select data-lead-field="leadStatus" data-lead-index="'+i+'">'+statusOptions+'</select></label></div>'+tasks.map(t=>{
+  const brief=String(r.body||'').replace(/^建议平台[:：][^；;]+[；;]\s*/,'');
+  return '<article class="museCard word"><div class="tags">'+badge(platform)+badge(status,true)+'</div><h3>'+esc(r.title)+'</h3><p>'+esc(brief.length>110?brief.slice(0,110)+'…':brief)+'</p><div class="actions">'+link(r.url)+btn('收藏','starLead:'+i)+btn('派到账号制作','makeLead:'+i,'primary')+'<label>平台 <select data-lead-field="leadPlatform" data-lead-index="'+i+'">'+platformOptions+'</select></label><label>状态 <select data-lead-field="leadStatus" data-lead-index="'+i+'">'+statusOptions+'</select></label></div>'+tasks.map(t=>{
    const w=db.works.find(x=>x.job===t.id),dest=acct(t.a);
    return '<div class="tags">'+badge(P[dest.p]+' · '+dest.title)+' '+(w?btn('查看作品','view:'+w.id):btn(taskState(t)+' · 查看任务','leadJob:'+t.id))+'</div>'
   }).join('')+'</article>'
+ };
+ const entries=shownLeads27.map((r,i)=>({r,i})).filter(({r})=>(!leadPlatform27||leadPlatformOf27(r)===leadPlatform27)&&(!leadStatus27||leadStatusOf27(r)===leadStatus27));
+ const groups=new Map();
+ for(const e of entries){
+  const key=(e.r.created||'未知日期')+'|'+(e.r.batch||'散线索');
+  if(!groups.has(key))groups.set(key,{date:e.r.created||'未知日期',batch:e.r.batch||'散线索',items:[]});
+  groups.get(key).items.push(e)
+ }
+ const sorted=[...groups.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const list=sorted.map((g,gi)=>{
+  const dist=['未分类',...LEAD_PLATFORMS27].map(v=>[v,g.items.filter(({r})=>leadPlatformOf27(r)===v).length]).filter(([,n])=>n).map(([v,n])=>v+' '+n).join(' · ');
+  const stats=LEAD_STATUS27.map(v=>[v,g.items.filter(({r})=>leadStatusOf27(r)===v).length]).filter(([,n])=>n).map(([v,n])=>v+' '+n).join(' · ');
+  return '<details class="panel"'+(gi===0?' open':'')+'><summary><b>'+esc(g.date)+' · '+esc(g.batch)+'</b>　'+g.items.length+' 条<br><small>'+esc(dist+(stats?'　|　'+stats:''))+'</small></summary><div class="list">'+g.items.map(({r,i})=>card(r,i)).join('')+'</div></details>'
  }).join('');
- return '<div class="row flow"><div class="actions"><b>线索池</b></div><div class="actions">'+btn('定时收集','leadPlan')+btn('收集线索','leadCollect','primary')+'</div></div><p class="muted">线索先进入线索池，不归到某个具体账号。先选建议平台，再选状态；决定制作后，再派到具体账号。TrendRadar 线索也推到这里。</p>'+platformBar+statusBar+'<div class="list">'+(list||'<div class="empty">这个平台和状态下暂无线索</div>')+'</div>'
+ return '<div class="row flow"><div class="actions"><b>线索池</b></div><div class="actions">'+btn('定时收集','leadPlan')+btn('收集线索','leadCollect','primary')+'</div></div><p class="muted">按日期和批次分组，最新在最上面，默认折叠，点标题展开。先选平台和状态，决定制作后再派到具体账号。</p>'+platformBar+statusBar+(list||'<div class="empty">这个平台和状态下暂无线索</div>')
 }
 async function updateLead27(r,field,value,b){
  if(!r||locked||busy27)return;
