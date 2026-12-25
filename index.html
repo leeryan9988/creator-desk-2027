@@ -246,14 +246,92 @@ let auth27=null,ver27=-1,agents27=[],jobs27={},busy27=false,dirty27=false,worker
 async function call27(path,payload,token){
  let r=await fetch(base27+path,{method:'POST',headers:{apikey:pub27,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(24000)});
  let v=await r.json();
+ if(!r.ok&&path.includes('grant_type=refresh_token')&&[400,401,403].includes(r.status))throw expired27();
+ if(!r.ok&&r.status===401&&path.endsWith('desk27_owner'))throw Object.assign(Error('请重新验证登录'),{unauthorized:true});
  if(!r.ok)throw Error(({stale:'其他设备已更新，请备份未同步内容后重新读取云端。',busy:'任务正在执行，请先退回任务再归档或改派。','invalid key':'Muse 接入码无效或已撤销。','invalid lease':'任务归属已变化，请重新领取。',expired:'领取已过期，请重新领取。','invalid result':'请检查标题、正文或 HTTPS 链接。','invalid document':'数据异常或超过单次工作区上限 5 MB。',denied:'此账号没有新看板权限。'})[v.message]||(path.startsWith('/auth')?'登录失败，请核对邮箱、密码或重新登录。':'云端请求失败，请检查网络或重新登录。'));
  return v
 }
-async function rpc27(op,args={}){
- if(!auth27)throw Error('请先登录');
- if(auth27.expires_at<Date.now()/1000+80)auth27=await call27('/auth/v1/token?grant_type=refresh_token',{refresh_token:auth27.refresh_token});
- return call27('/rest/v1/rpc/desk27_owner',{op,args},auth27.access_token)
+const sessionKey27='creator-desk-2027.auth.v1';
+let restoring27=false,sessionEnded27=false;
+function remembered27(){
+ try{
+ const s=JSON.parse(localStorage.getItem(sessionKey27));
+ if(s&&s.sid&&s.access_token&&s.refresh_token&&Number.isFinite(s.expires_at)&&s.user?.email)return s
+ }catch{}
+ return null
 }
+function storeSession27(s){
+ const {sid,access_token,refresh_token,expires_at,user}=s;
+ localStorage.setItem(sessionKey27,JSON.stringify({sid,access_token,refresh_token,expires_at,user:{email:user.email}}))
+}
+function forget27(s){
+ if(s?.sid&&remembered27()?.sid===s.sid)localStorage.removeItem(sessionKey27)
+}
+function loginSession27(u,remember){
+ if(!remember){localStorage.removeItem(sessionKey27);return u}
+ const s={...u,sid:uid()};
+ try{storeSession27(s);return s}catch{notify('浏览器无法保存登录状态，本次仅在当前页面有效');return u}
+}
+function resetCloud27(){
+ auth27=null;sessionEnded27=false;ver27=-1;jobs27={};agents27=[];home27();demo=localStorage.mode!=='mine';db=load();$('dlg').close();render()
+}
+function expired27(){return Object.assign(Error('登录已失效，请重新登录。'),{ended:true})}
+function checkSession27(s){
+ if(!s||auth27!==s||s.sid&&remembered27()?.sid!==s.sid)throw expired27()
+}
+async function renew27(force=false){
+ const current=auth27;
+ const run=async()=>{
+ checkSession27(current);
+ const s=current.sid?remembered27():current;
+ if(s.expires_at>Date.now()/1000+80&&(!force||s.access_token!==current.access_token)){auth27=s;return s}
+ let u;
+ try{u=await call27('/auth/v1/token?grant_type=refresh_token',{refresh_token:s.refresh_token})}
+ catch(e){if(e.ended)forget27(s);throw e}
+ checkSession27(current);
+ if(s.sid){u.sid=s.sid;storeSession27(u)}
+ auth27=u;return u
+ };
+ return navigator.locks?.request?navigator.locks.request(sessionKey27,run):run()
+}
+async function rpc27(op,args={}){
+ if(!auth27||sessionEnded27)throw expired27();
+ try{
+ let s=await renew27();
+ const send=()=>call27('/rest/v1/rpc/desk27_owner',{op,args},s.access_token);
+ let r;
+ try{r=await send()}catch(e){if(!e.unauthorized)throw e;s=await renew27(true);r=await send()}
+ checkSession27(s);return r
+ }catch(e){if(e.ended)sessionEnded27=true;throw e}
+}
+function endSession27(){
+ if(dirty27){sessionEnded27=true;cloudMenu();return}
+ resetCloud27();notify('登录已结束，请重新登录')
+}
+async function restore27(){
+ const s=remembered27();
+ if(!s){render();return}
+ auth27=s;restoring27=busy27=true;
+ $('side').innerHTML='';$('root').innerHTML='<div class="empty">正在恢复云端登录…</div>';
+ try{
+ const r=await rpc27('read');checked(r.doc);demo=false;home27();busy27=false;apply27(r)
+ }catch(e){
+ auth27=null;sessionEnded27=false;busy27=false;
+ if(e.ended){forget27(s);render();notify('登录已失效，请重新登录')}
+ else{
+ $('root').innerHTML='<div class="empty"><p>暂时无法连接云端，已保留登录状态。</p><div class="tags" style="justify-content:center">'+btn('重新连接','reconnect27','primary')+btn('使用本地工作区','local27')+btn('重新登录','reauth27')+'</div></div>'
+ }
+ }finally{restoring27=busy27=false}
+}
+function checkOtherTab27(){
+ if(workerMode||restoring27||busy27||!auth27?.sid)return;
+ if(remembered27()?.sid!==auth27.sid)endSession27()
+}
+window.addEventListener('storage',e=>{if(e.key===sessionKey27||e.key===null)checkOtherTab27()});
+window.addEventListener('pageshow',checkOtherTab27);
+window.addEventListener('online',()=>{if(!workerMode&&!busy27&&document.querySelector('[data-a="reconnect27"]'))restore27()});
+document.addEventListener('visibilitychange',()=>{if(!workerMode&&!document.hidden){checkOtherTab27();if(!sessionEnded27)poll27()}});
+
 function apply27(r){
  if(r.doc)db=checked(r.doc);
  ver27=r.rev;agents27=r.keys||[];jobs27=r.jobs||{};dirty27=false;
@@ -263,13 +341,15 @@ function apply27(r){
 function home27(){page=0;account=lane=filter='';platform=-1;expanded.clear()}
 function syncBadge(){return btn(auth27?(dirty27?'未同步':busy27?'同步中':'云端管理'):'云端登录','cloud','tag bare')}
 function cloudMenu(){
+ if(sessionEnded27&&dirty27){modal('登录失效，有未同步内容','<p>请先导出备份，重新登录后核对更改。</p><div class="tags">'+btn('导出备份','snapshot')+btn('已备份，重新登录','reauth27')+'</div>');return}
+ if(sessionEnded27)resetCloud27();
  if(!auth27){
- modal('登录自动化看板','<form id="sign27"><small>沿用自媒体看板的邮箱和密码。登录后只读取新看板，原本地记录保留。关闭页面后需重新登录。</small><label>邮箱<input type="email" name="email" required autocomplete="username"></label><label>密码<input type="password" name="password" required autocomplete="current-password"></label><span id="err27"></span><button class="primary">登录云端</button></form>');
- $('sign27').onsubmit=async e=>{e.preventDefault();if(busy27)return;const f=e.target,b=f.querySelector('button');busy27=true;b.disabled=true;b.textContent='正在登录…';
- try{const u=await call27('/auth/v1/token?grant_type=password',Object.fromEntries(new FormData(f)));const result=await call27('/rest/v1/rpc/desk27_owner',{op:'read'},u.access_token);checked(result.doc);auth27=u;demo=false;home27();busy27=false;apply27(result);$('dlg').close();$('dlg').innerHTML='';if(localStorage.getItem('lc27-false')&&!db.accounts.length)cloudMenu()}
+ modal('登录自动化看板','<form id="sign27"><small>沿用自媒体看板的邮箱和密码。登录后只读取新看板，原本地记录保留。默认记住登录，公共设备请取消勾选。</small><label>邮箱<input type="email" name="email" required autocomplete="username"></label><label>密码<input type="password" name="password" required autocomplete="current-password"></label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="remember27" checked style="accent-color:var(--red)">在此设备上保持登录</label><span id="err27"></span><button class="primary">登录云端</button></form>');
+ $('sign27').onsubmit=async e=>{e.preventDefault();if(busy27)return;const f=e.target,b=f.querySelector('button'),remember=$('remember27').checked;busy27=true;b.disabled=true;b.textContent='正在登录…';
+ try{const u=await call27('/auth/v1/token?grant_type=password',Object.fromEntries(new FormData(f)));const result=await call27('/rest/v1/rpc/desk27_owner',{op:'read'},u.access_token);checked(result.doc);if(!f.isConnected||!$('dlg').open)return;auth27=loginSession27(u,remember);sessionEnded27=false;demo=false;home27();busy27=false;apply27(result);$('dlg').close();$('dlg').innerHTML='';if(localStorage.getItem('lc27-false')&&!db.accounts.length)cloudMenu()}
  catch(err){if($('err27'))$('err27').textContent=err.message}finally{busy27=false;b.disabled=false;b.textContent='登录云端'}};
  return}
- modal('云端工作区','<p class="muted">'+esc(auth27.user.email)+' · 版本 '+ver27+'</p><p class="flow">'+(dirty27?'当前有未同步修改，请先导出备份。重新读取会放弃本页未同步内容。':'云端已连接。每 30 秒检查一次更新。迁移只读取本浏览器的「我的工作区」，排除演示区。')+'</p><div class="tags">'+btn('导出备份','snapshot')+(dirty27?btn('重试保存','retry27'):'')+btn(dirty27?'放弃未同步并重读':'刷新云端','refresh27')+(!dirty27?btn('迁移本地记录','migrate','primary')+btn('从备份导入','restore27')+btn('退出登录','signout'):'')+'</div><p class="muted">请在 Muse 任务中选择对应别名，生成专用入口。每次领取只处理一条，图片视频使用 HTTPS 链接。</p>')
+ modal('云端工作区','<p class="muted">'+esc(auth27.user.email)+(auth27.sid?' · 已记住登录':' · 仅本页有效')+' · 版本 '+ver27+'</p><p class="flow">'+(dirty27?'当前有未同步修改，请先导出备份。重新读取会放弃本页未同步内容。':'云端已连接。每 30 秒检查一次更新。迁移只读取本浏览器的「我的工作区」，排除演示区。')+'</p><div class="tags">'+btn('导出备份','snapshot')+(dirty27?btn('重试保存','retry27'):'')+btn(dirty27?'放弃未同步并重读':'刷新云端','refresh27')+(!dirty27?btn('迁移本地记录','migrate','primary')+btn('从备份导入','restore27')+btn('退出登录','signout'):'')+'</div><p class="muted">请在 Muse 任务中选择对应别名，生成专用入口。每次领取只处理一条，图片视频使用 HTTPS 链接。</p>')
 }
 function report27(err){if($('dlg').open){let p=document.createElement('p');p.textContent=err.message;$('dlg').append(p)}else notify(err.message)}
 async function syncSave(data){
@@ -279,10 +359,10 @@ async function syncSave(data){
  catch(e){busy27=false;render();cloudMenu();report27(e)}
 }
 async function poll27(force=false){
- if(!auth27||busy27||!force&&(dirty27||document.hidden||$('dlg').open||drag))return;
+ if(sessionEnded27||!auth27||busy27||!force&&(dirty27||document.hidden||$('dlg').open||drag))return;
  busy27=true;
  try{const r=await rpc27('read',force?{}:{rev:ver27});if(!force&&($('dlg').open||drag))return;if(force)$('dlg').close();if(r.doc||JSON.stringify(r.jobs||{})!==JSON.stringify(jobs27)){busy27=false;apply27(r)}}
- catch(e){notify('同步检查失败，请刷新云端或重新登录')}finally{busy27=false;if(force||document.querySelector('[data-a=cloud]')?.textContent==='同步中')render()}
+ catch(e){if(e.ended)endSession27();else notify('同步检查失败，请刷新云端或重新登录')}finally{busy27=false;if(force||document.querySelector('[data-a=cloud]')?.textContent==='同步中')render()}
 }
 function agentPanel(id){
  if(!id||!people().some(p=>p.id===id))return '';
@@ -304,11 +384,14 @@ async function grant27(id,on,b){
  }catch(e){report27(e)}finally{busy27=false;b.disabled=false;render()}
 }
 async function cloudAction(act,id){
+ if(act==='reconnect27')return restore27();
+ if(act==='local27'){demo=false;db=load();render();return}
+ if(act==='reauth27'){if(dirty27&&!confirm('确认已备份并放弃本页未同步内容？'))return;dirty27=false;forget27(auth27||remembered27());resetCloud27();cloudMenu();return}
  if(act==='cloud')cloudMenu();
  if(act==='snapshot')backup(db,'云端备份');
  if(act==='retry27')return syncSave(db);
  if(act==='refresh27'){if(!dirty27||confirm('确认已备份并放弃本页未同步修改？'))return poll27(true)}
- if(act==='signout'){const token=auth27.access_token;auth27=null;ver27=-1;jobs27={};agents27=[];home27();demo=localStorage.mode!=='mine';db=load();$('dlg').close();render();fetch(base27+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:pub27,Authorization:'Bearer '+token}}).catch(()=>notify('已退出本页，网络异常'));return}
+ if(act==='signout'){const token=(auth27.sid&&remembered27()?.sid===auth27.sid?remembered27():auth27).access_token;forget27(auth27);resetCloud27();fetch(base27+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:pub27,Authorization:'Bearer '+token}}).catch(()=>notify('已退出本页，网络异常'));return}
  if(act==='migrate')previewImport(JSON.parse(localStorage.getItem('lc27-false')||'null')||emptyDesk());
  if(act==='restore27'){let input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=async()=>{try{if(input.files[0].size>8000000)throw Error('备份文件过大');previewImport(JSON.parse(await input.files[0].text()))}catch(e){report27(e)}};input.click()}
  if(act==='enable27'||act==='disable27')agentConfirm(id,act==='enable27');
@@ -320,7 +403,7 @@ function cloudGuard(e){
  let a=e.target.closest('[data-a]')?.dataset.a||'', [act,id]=a.split(':');
  if(!a)return;
  if(busy27&&act!=='close'){e.stopImmediatePropagation();notify('同步中，请稍候');return}
- if(auth27&&(act==='mode'||dirty27&&!['snapshot','refresh27','retry27','close'].includes(act))){e.stopImmediatePropagation();cloudMenu();return}
+ if(auth27&&(act==='mode'||dirty27&&!['snapshot','refresh27','retry27','close','reauth27'].includes(act))){e.stopImmediatePropagation();cloudMenu();return}
  if(['cloud','snapshot','signout','migrate','copyKey','showKey','guideCopy'].includes(act)||act.endsWith('27')&&act!=='key27'){e.stopImmediatePropagation();cloudAction(act,id).catch(report27)}
 }
 document.addEventListener('click',cloudGuard,true);
@@ -352,5 +435,5 @@ function worker27(){
  }catch(err){msg.textContent=err.message}finally{busy27=false;for(let b of f.querySelectorAll('button'))b.disabled=false}}
 }
 
-if(workerMode)worker27();else render();
+if(workerMode)worker27();else restore27();
 </script></body></html>
