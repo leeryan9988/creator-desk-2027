@@ -19,3 +19,11 @@
 space 保存工作区和版本，keys 保存接入码摘要，jobs 保存领取和结果状态。业务表禁止网页直接读取。入口换码或撤销会使旧码和相关进行中的领取失效。入口启用前检查旧任务，未完成任务也可能被领取。
 
 当前领取有效期 2 小时。交付需标题和正文或 HTTPS 成品链接，不自动发布。网页在前台空闲时约每 30 秒检查云端。发生版本冲突时先导出未同步内容，重新读取后人工核对同编号差异。当前 owner 保存整份文档限制为 5,000,000 字节，和 Supabase 总容量是两项限制。
+
+## 定时交付与工作区增量
+
+2026-12-25 新增迁移 desk27_add_scheduled_delivery。public.desk27_deliver(secret text,args jsonb) 为 invoker 包装，匿名调用通过单独授权的私有 desk27_delivery.receive 验证既有接入码、计划版本、执行账号和归档状态。业务数据区未对匿名角色开放。只允许新增待审核作品。请勿在网址、聊天或日志中写入接入码。
+
+args 包含 plan、version、slot 和 items。slot 为北京时间 YYYY-MM-DD HH:mm，必须匹配计划的星期和时间且为过去 24 小时内的计划起始时刻。items 数组长度等于计划篇数，每项含 title、body、HTTPS 来源 url 和可选 HTTPS 图片直链 img。同一批正文不可完全重复。同一计划同一时刻再次交付只返回已收篇数，不覆盖。其他轮次的近似选题由 Muse 去重。工作区行锁保护追加，整批写入后 rev 加一，仍受 5,000,000 字节限制。
+
+plans 与单次 tasks 分离。新版保存计划生成新的 deliveryVersion，旧链接失效。confirmed 是用户标记。resources 为独立收藏列表，kind 为 news 或 tools。countdown 保存 title、end，按北京时间解释。合并时保留现有倒计时。上线前旧标签页需刷新后再编辑。
