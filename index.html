@@ -15,7 +15,17 @@ for(let i=0;i<28;i++)for(let j=0;j<[4,7,3,6,8,5,4][i%7];j++)works.push({id:uid()
 titles.forEach((t,i)=>works.unshift({id:uid(),a:'a'+i%4,title:t,status:i<4?'已排期':i<8?'选题':'待审核',when:i<4?date()+'T'+['09:30','12:00','17:30','20:00'][i]:'',created:date(-i%5),body:['从整理笔记、归纳观点到形成选题，记录一次真实的工作流程。','从早餐桌上常见的现象开始，解释背后的科学原理。','用自然光和温暖的木色，为日常生活增加一点松弛感。','镜头从海边的晨光开始，沿着公路向前，最后停在远处的灯塔。'][i%4]}));
 return {accounts,works,materials:[],tasks:[]}}
 function load(){return JSON.parse(localStorage.getItem('lc27-'+demo)||'null')||(demo?sample():{accounts:[],works:[],materials:[],tasks:[]})}
-let db=load();const acct=id=>db.accounts.find(a=>a.id===id),visible=w=>account?w.a===account:platform<0||acct(w.a)?.p===platform,group=()=>db.works.filter(visible),options=(arr,v)=>arr.map(([id,t])=>'<option value="'+esc(id)+'" '+(id===v?'selected':'')+'>'+esc(t)+'</option>').join(''),sel=(k,t,arr,v)=>'<label>'+t+'<select name="'+k+'" required>'+options(arr,v)+'</select></label>',field=(k,t,v='',type='text',req=false)=>'<label>'+t+(type==='area'?'<textarea name="'+k+'"':'<input type="'+type+'" name="'+k+'" value="'+esc(v)+'"')+(req?' required':'')+'>'+(type==='area'?esc(v)+'</textarea>':'')+'</label>';
+let lane='',db=load();
+function people(){return db.people||[]}
+function person(id){return people().find(p=>p.id===id)?.title||'未分配'}
+function team(){
+let jobs=db.tasks.filter(visible);
+return '<div class="tags">'+btn('全部 · '+jobs.length,'lane:',''+(!lane?'active':''))+people().map(p=>btn(esc(p.title)+' · '+jobs.filter(w=>w.owner===p.id).length,'lane:'+p.id,lane===p.id?'active':'')).join('')+btn('未分配 · '+jobs.filter(w=>!w.owner).length,'lane:none',lane==='none'?'active':'')+btn('＋ Muse 账号','person')+'</div><p class="muted">切换仅筛选任务。每个账号请在独立浏览器个人资料中登录 Muse，分别提交指令。看板不保存密码，也不会切换网页登录。</p>'}
+function pick(id){return '<label>Muse 执行账号<select name="owner">'+options([['','未分配'],...people().map(p=>[p.id,p.title])],id)+'</select></label>'}
+function teamForm(job){
+modal(job?'分配任务':'添加 Muse 账号','<form id="teamform">'+(job?pick(job.owner):field('title','账号别名，例如 01 · 图文（不要填密码）','','text',true))+'<span id="hint"></span><button class="primary">保存</button></form>');
+$('teamform').onsubmit=e=>{e.preventDefault();if(locked)return;let f=e.target,t=f.elements.title?.value?.trim();if(!job&&(!t||people().some(p=>p.title===t)))return $('hint').textContent='请填写不同的账号别名';locked=true;let submit=f.querySelector('button');submit.disabled=true;try{let data=job?{...db,tasks:db.tasks.map(w=>w.id===job.id?{...w,owner:f.elements.owner.value}:w)}:{...db,people:[...people(),{id:uid(),title:t}]};lane='';save(data)}catch{$('hint').textContent='保存失败，请检查存储空间'}finally{locked=false;submit.disabled=false}}
+}const acct=id=>db.accounts.find(a=>a.id===id),visible=w=>account?w.a===account:platform<0||acct(w.a)?.p===platform,group=()=>db.works.filter(visible),options=(arr,v)=>arr.map(([id,t])=>'<option value="'+esc(id)+'" '+(id===v?'selected':'')+'>'+esc(t)+'</option>').join(''),sel=(k,t,arr,v)=>'<label>'+t+'<select name="'+k+'" required>'+options(arr,v)+'</select></label>',field=(k,t,v='',type='text',req=false)=>'<label>'+t+(type==='area'?'<textarea name="'+k+'"':'<input type="'+type+'" name="'+k+'" value="'+esc(v)+'"')+(req?' required':'')+'>'+(type==='area'?esc(v)+'</textarea>':'')+'</label>';
 function notify(t){clearTimeout(timer);$('toast').textContent=t;timer=setTimeout(()=>$('toast').textContent='',3200)}
 function modal(t,body){$('dlg').innerHTML='<div class="row"><h2>'+t+'</h2>'+btn(icon(6),'close','bare')+'</div>'+body;if(!$('dlg').open)$('dlg').showModal()}
 function save(data){localStorage.setItem('lc27-'+demo,JSON.stringify(data));db=data;$('dlg').close();render();notify(demo?'已保存到演示区':'已保存到此浏览器')}
@@ -37,7 +47,7 @@ body+=platform<0?'<div class="cards">'+P.map((_,i)=>stat(i)).join('')+'</div>':'
 body+='<div class="split">'+chart()+'<div class="panel"><div class="row"><h2>今日排期</h2>'+btn('查看日历 →','sub2','bare muted')+'</div>'+schedule(true)+'</div></div><div class="section"><h2>待审核作品　'+badge(review.length)+'</h2>'+btn('全部作品 →','sub1','bare muted')+'</div>'+gallery(review.slice(0,4))}
 if(page===1)body+='<div class="tags">'+['',...S].map((s,i)=>btn((s||'全部')+' '+ws.filter(w=>!s||w.status===s).length,'f'+i,filter===s?'active':'')).join('')+'</div>'+gallery(ws.filter(w=>!filter||w.status===filter));
 if(page===2)body+='<div class="panel"><h2>发布安排 · 北京时间</h2><p class="muted">仅记录计划，不会自动发布。</p>'+schedule(false)+'</div>';
-if(page>=3){let tasks=page===3;body+='<div class="panel"><div class="row"><h2>'+(tasks?'Muse 任务单':'素材与对标')+'</h2>'+btn(tasks?'＋ 新建任务':'＋ 收藏链接',tasks?'tasks':'materials')+'</div><p class="muted">'+(tasks?'手动交接 · 复制指令后到 Muse 执行，返回这里导入成品。':'每条链接独立关联账号和赛道。')+'</p>'+(tasks?'<div class="tags"><a target="_blank" rel="noopener" href="https://muse.ai/">打开 Muse ↗</a></div>':'')+'<div class="list">'+(db[tasks?'tasks':'materials'].filter(visible).map(w=>'<div class="flow word"><b>'+esc(w.title)+'</b> '+badge(P[acct(w.a).p]+' · '+acct(w.a).title)+'<p>'+esc(w.body)+'</p>'+link(w.url)+(tasks?'<div class="actions">'+btn('复制指令','copy:'+w.id)+btn('导入成品','result:'+w.id)+'</div>':btn('转为任务','from:'+w.id,'bare'))+'</div>').join('')||'<div class="empty">暂无记录</div>')+'</div></div>'}
+if(page>=3){let tasks=page===3;body+='<div class="panel"><div class="row"><h2>'+(tasks?'Muse 任务单':'素材与对标')+'</h2>'+btn(tasks?'＋ 新建任务':'＋ 收藏链接',tasks?'tasks':'materials')+'</div><p class="muted">'+(tasks?'手动交接 · 复制指令后到 Muse 执行，返回这里导入成品。':'每条链接独立关联账号和赛道。')+'</p>'+(tasks?team()+'<div class="tags"><a target="_blank" rel="noopener" href="https://muse.ai/">打开 Muse ↗</a></div>':'')+'<div class="list">'+(db[tasks?'tasks':'materials'].filter(visible).filter(w=>!tasks||!lane||(lane==='none'?!w.owner:w.owner===lane)).map(w=>'<div class="flow word"><b>'+esc(w.title)+'</b> '+badge(P[acct(w.a).p]+' · '+acct(w.a).title)+'<p>'+esc(w.body)+'</p>'+link(w.url)+(tasks?'<div class="actions">'+badge(person(w.owner))+btn('分配','assign:'+w.id)+btn('复制指令','copy:'+w.id)+btn('导入成品','result:'+w.id)+'</div>':btn('转为任务','from:'+w.id,'bare'))+'</div>').join('')||'<div class="empty">暂无记录</div>')+'</div></div>'}
 $('root').innerHTML='<header><div class="actions">'+btn(icon(5),'menu','mobile bare')+'<b class="mobile headername">'+name+'</b><span class="desktop">工作空间　 /　 '+(platform<0?'全部平台':P[platform])+'</span></div><div class="actions">'+btn(demo?'演示数据 · 切换':'我的数据','mode','tag bare')+'<span class="avatar">聪</span></div></header><div class="title"><div><h1>'+title+'</h1><small>'+date().replace('-',' 年 ').replace('-',' 月 ')+' 日　北京时间</small></div><div class="actions">'+btn(icon(3)+'Muse 任务','sub3')+btn(icon(4)+'新建内容','works','primary')+'</div></div>'+body;
 }
 
@@ -46,10 +56,10 @@ let accounts=db.accounts.filter(a=>platform<0||a.p===platform);
 if(kind!=='accounts'&&!accounts.length){editor('accounts');return}
 let form=kind==='accounts'?sel('p','平台',P.map((p,i)=>[i,p]),old.p??Math.max(0,platform))+field('title','账号名称',old.title,'text',true)+field('track','赛道',old.track,'text',true)+field('rule','账号人设和创作规则',old.rule,'area'):
 sel('a','所属平台 / 账号 / 赛道',accounts.map(a=>[a.id,P[a.p]+' · '+a.title+' / '+a.track]),old.a||source.a||account)+field('title','标题',old.title||source.title,'text',true)+field('body',kind==='tasks'?'给 Muse 的任务要求':kind==='works'?'作品正文 / 脚本':'素材备注',old.body||source.body,'area',kind==='tasks')+field('url','来源或成品链接（HTTPS）',old.url||source.url,'url',kind==='materials');
-if(kind==='works')form+=field('img','封面图片直链（HTTPS，可选）',old.img,'url')+sel('status','阶段',S.map(s=>[s,s]),old.status||(source.id?'待审核':'选题'))+field('when','计划时间（北京时间，已排期必填）',old.when,'datetime-local');
+if(kind==='tasks')form+=pick(lane);if(kind==='works')form+=field('img','封面图片直链（HTTPS，可选）',old.img,'url')+sel('status','阶段',S.map(s=>[s,s]),old.status||(source.id?'待审核':'选题'))+field('when','计划时间（北京时间，已排期必填）',old.when,'datetime-local');
 modal(({accounts:'账号与赛道',works:'创作内容',tasks:'Muse 任务',materials:'素材与对标'})[kind],'<form id="entry">'+form+'<span id="error" class="muted"></span><button class="primary" type="submit">保存到'+(demo?'演示区':'我的工作区')+'</button></form>');
 if(kind==='accounts'&&(old.id||platform>=0))$('entry').elements.p.disabled=true;
-$('entry').onsubmit=e=>{e.preventDefault();if(locked)return;let f=e.target,rec=Object.fromEntries(new FormData(f));for(let k in rec)rec[k]=rec[k].trim();if(!rec.title||rec.track===''||(kind==='tasks'&&!rec.body))return $('error').textContent='请填写必填信息';if([rec.img,rec.url].some(u=>u&&!valid(u)))return $('error').textContent='请填写 https:// 开头的链接';if(rec.status==='已排期'&&!rec.when)return $('error').textContent='请选择计划时间';if(kind==='accounts')rec.p=Number(f.elements.p.value);
+$('entry').onsubmit=e=>{e.preventDefault();if(locked)return;let f=e.target,rec=Object.fromEntries(new FormData(f));for(let k in rec)rec[k]=rec[k].trim();if(!rec.title||rec.track===''||(kind==='tasks'&&!rec.body))return $('error').textContent='请填写必填信息';if([rec.img,rec.url].some(u=>u&&!valid(u)))return $('error').textContent='请填写 https:// 开头的链接';if(rec.status==='已排期'&&!rec.when)return $('error').textContent='请选择计划时间';if(kind==='tasks')lane=rec.owner||'';if(kind==='accounts')rec.p=Number(f.elements.p.value);
 locked=true;f.querySelector('button').disabled=true;
 try{let obj={created:date(),id:uid(),...old,...rec};let items=old.id?db[kind].map(w=>w.id===old.id?obj:w):[obj,...db[kind]];save({...db,[kind]:items})}catch{$('error').textContent='保存失败，请检查浏览器存储空间'}finally{locked=false;f.querySelector('button').disabled=false}}
 }
@@ -60,7 +70,7 @@ let [act,id]=b.dataset.a.split(':'),find=k=>db[k].find(w=>w.id===id);
 if(act==='menu')return $('side').classList.toggle('show');
 $('side').classList.remove('show');
 if(act==='close')return $('dlg').close();
-if(act==='mode'){demo=!demo;localStorage.mode=demo?'demo':'mine';db=load();platform=-1;account=filter='';page=0}
+if(act==='lane'){lane=id;render();return}if(act==='person')return teamForm();if(act==='assign')return teamForm(find('tasks'));if(act==='mode'){lane='';demo=!demo;localStorage.mode=demo?'demo':'mine';db=load();platform=-1;account=filter='';page=0}
 if(/^nav/.test(act)){page=+act.slice(3);platform=-1;account=filter=''}
 if(/^sub/.test(act)){page=+act.slice(3);filter=''}
 if(/^p\d/.test(act)){platform=+act[1];account=filter='';page=0}
@@ -72,7 +82,7 @@ if(act==='view')return view(find('works'));
 if(act==='work')return editor('works',find('works'));
 if(act==='from')return editor('tasks',{},find('materials')||find('works'));
 if(act==='result')return editor('works',{}, {...find('tasks'),body:'',url:''});
-if(act==='copy'){let w=find('tasks'),a=acct(w.a),text=['仅生成待审稿，不要发布。','平台：'+P[a.p],'账号：'+a.title,'赛道：'+a.track,'规则：'+a.rule,'选题：'+w.title,'要求：'+w.body,'参考：'+w.url,'请附可核实的素材来源，区分事实与观点，交付标题、正文或脚本及成品链接。'].join('\n');try{await navigator.clipboard.writeText(text);notify('已复制，请粘贴给 Muse')}catch{modal('请手动复制','<pre>'+esc(text)+'</pre>')}return}
+if(act==='copy'){let w=find('tasks'),a=acct(w.a),text=['仅生成待审稿，不要发布。','任务编号：'+w.id,'平台：'+P[a.p],'账号：'+a.title,'赛道：'+a.track,'规则：'+a.rule,'选题：'+w.title,'要求：'+w.body,'参考：'+w.url,'请附可核实的素材来源，区分事实与观点，交付标题、正文或脚本及成品链接。'].join('\n');try{await navigator.clipboard.writeText(text);notify('已复制，请粘贴给 Muse')}catch{modal('请手动复制','<pre>'+esc(text)+'</pre>')}return}
 if(act==='export'){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download=name+(demo?'演示':'备份')+date()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
 render()});
 document.addEventListener('change',e=>{if(e.target.id==='account'){account=e.target.value;render()}});
