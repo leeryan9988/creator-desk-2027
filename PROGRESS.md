@@ -1,6 +1,6 @@
 # 开发进度
 
-网页基线为 [daba170](https://github.com/leeryan9988/creator-desk-2027/commit/daba170d49be814123be93fd936d486e17ffea55)。定时计划可生成设置指令，单次任务卡提供「启动任务」，复制后打开 Muse，仍需在对应账号粘贴发送。此文件是交接快照，不显示用户的实时数据。
+网页基线为 [a3aecc9](https://github.com/leeryan9988/creator-desk-2027/commit/a3aecc990e8b5cbe8374087f64ac52e82d104dad)。定时计划可生成设置指令，单次任务卡提供「启动任务」，复制后打开 Muse，仍需在对应账号粘贴发送。此文件是交接快照，不显示用户的实时数据。
 
 | 模块 | 已有能力 | 尚未确认或缺失 |
 |---|---|---|
