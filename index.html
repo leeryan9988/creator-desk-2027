@@ -426,7 +426,7 @@ function library27(ws,accounts){
  const groups=[...byDate.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([d,items],gi)=>{
   const c=v=>items.filter(w=>useState27(w)===v).length;
   const pct=items.length?Math.round(c('已使用')/items.length*100):0;
-  const rows=items.map(w=>{const a=acct(w.a),u=useState27(w);return '<div class="workRow"><div class="row"><span class="muted">'+(seq--)+'</span>'+btn(esc(w.title),'view:'+w.id,'workTitle')+badge(u,true)+'</div><div class="actions">'+(w.body?btn('复制图文','copyWork:'+w.id,'primary'):'')+(u!=='已使用'?btn('✓ 标记已使用','useDone:'+w.id):'')+(u!=='待发布'?btn('设为待发布','usePending:'+w.id):'')+badge(P[a.p]+' · '+a.title)+'</div></div>'}).join('');
+  const rows=items.map(w=>{const a=acct(w.a),u=useState27(w);return '<div class="workRow"><div class="row"><span class="muted">'+(seq--)+'</span>'+btn(esc(w.title),'view:'+w.id,'workTitle')+badge(u,true)+'</div><div class="actions">'+(w.body?btn('复制图文','copyWork:'+w.id,'primary'):'')+(u!=='已使用'?btn('✓ 标记已使用','useDone:'+w.id):'')+(u!=='待发布'?btn('设为待发布','usePending:'+w.id):'')+btn('使用记录','useRecord:'+w.id)+badge(P[a.p]+' · '+a.title)+'</div>'+(w.usageNote?'<p class="muted">'+esc(w.usageNote)+'</p>':'')+'</div>'}).join('');
   return '<details class="panel leadGroup"'+(gi===0?' open':'')+'><summary><b>'+esc(fmt(d))+'</b>　'+items.length+' 篇<br><small>未使用 '+c('未使用')+'　待发布 '+c('待发布')+'　已使用 '+c('已使用')+'</small><div class="useBar"><i style="width:'+pct+'%"></i></div></summary>'+rows+'</details>'
  }).join('');
  return '<div class="tags" role="group" aria-label="作品平台">'+['全部平台',...P].map((p,i)=>btn(p,'scope:'+(i-1),platform===i-1?'active':'')).join('')+
@@ -571,7 +571,8 @@ if(act==='makeLead'){
 if(act==='copyWork')return copyWork27(find('works'));
 if(act==='useFilter'){workUse27=id||'';render();return}
 if(act==='useDone')return setWorkUse27(id,'已发布');
-if(act==='usePending')return setWorkUse27(id,'已排期')
+if(act==='usePending')return setWorkUse27(id,'已排期');
+if(act==='useRecord'){let w=find('works');if(!w)return;let v=prompt('使用记录：哪天发到哪个账号（可改，留空清除）',w.usageNote||(new Date().toISOString().slice(0,10)+' · '+(acct(w.a)?.title||'')));if(v===null)return;w.usageNote=v.trim();save();render();notify('使用记录已保存');return}
 if(act==='clockEdit')return clockEdit();
 if(act==='bookmark')return bookEditor((db.resources||[]).find(r=>r.id===id));
 if(act==='expand'){let i=+id,open=expanded.has(i);expanded.clear();if(!open)expanded.add(i);render();return}
