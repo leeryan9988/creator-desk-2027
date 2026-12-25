@@ -9,6 +9,7 @@ button,input,select,textarea{font:inherit;color:inherit}button,select{cursor:poi
 .ownerLine{margin-top:9px;color:#80575e;font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ownerLine svg{margin-right:5px;color:#d64c59}.batch{padding:14px;background:#fff6f6;border-radius:12px;margin-top:14px}.batch .row{flex-wrap:wrap}.batch b{overflow-wrap:anywhere}.batch small{display:block;margin-top:6px}.batch .tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}.ownFields{border:1px solid #f7dfe1;border-radius:12px;padding:12px;background:#fffafa;display:grid;gap:8px}.ownFields [hidden]{display:none}.ownFields select{width:100%}.ownFields small{line-height:1.7}.batchChecks{display:grid;gap:6px;max-height:46vh;overflow:auto;margin:12px 0}.batchChecks label{display:flex;align-items:center;padding:9px;background:#fafafa;overflow-wrap:anywhere}.batchChecks input{accent-color:#cf3846}.batchChecks input:disabled{opacity:.45}
 .guide{margin-bottom:16px;background:#fff6f6;border-color:#f7dfe1}.guide p{margin:10px 0;line-height:1.7}
 .leadGroup>summary{cursor:pointer;padding:14px 6px;font-size:17px;line-height:1.6;list-style:none}.leadGroup>summary::-webkit-details-marker{display:none}.leadGroup>summary::before{content:'▶ 展开　';color:#e95562;font-weight:700}.leadGroup[open]>summary::before{content:'▼ 收起　'}
+.leadCard h3{margin:10px 0 6px}.leadCard p{margin:0 0 12px;color:#555;line-height:1.65}.leadCard .actions{align-items:center;gap:10px;flex-wrap:wrap}.leadCard label{display:inline-flex;align-items:center;gap:6px;color:#777;font-size:14px}.leadCard select{padding:8px 10px;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:14px}.leadCard .tags{margin-top:10px}
 [hidden]{display:none!important}#job27 label{margin-bottom:14px}#personalCode{margin:10px 0}#err27{color:var(--red)}@media(max-width:380px){.headername{font-size:11px}.actions{gap:5px}} 
 .museCard{border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
 .museCard h3{font-size:16px;margin:0}
@@ -105,7 +106,7 @@ function taskState(w){
 function taskCard(w){
  const a=acct(w.a),s=taskState(w),action=!w.owner?btn('分配任务','assign:'+w.id,'primary'):
  ['待领取','待执行'].includes(s)?btn('▶　启动任务','launch:'+w.id,'primary'):'';
- return '<article class="museCard word"><div class="row"><div class="word"><div class="actions"><h3>'+esc(w.title)+'</h3>'+badge(s)+'</div><small>'+esc(P[a.p]+' · '+a.title)+'　 /　 '+esc(person(w.owner))+'</small></div>'+action+'</div>'+
+ return '<article class="museCard word leadCard"><div class="row"><div class="word"><div class="actions"><h3>'+esc(w.title)+'</h3>'+badge(s)+'</div><small>'+esc(P[a.p]+' · '+a.title)+'　 /　 '+esc(person(w.owner))+'</small></div>'+action+'</div>'+
  '<p class="brief">'+esc(w.body)+'</p>'+link(w.url)+
  '<details><summary>更多操作</summary><div class="actions">'+btn('分配','assign:'+w.id)+btn('复制指令','copy:'+w.id)+btn('导入成品','result:'+w.id)+'</div></details></article>'
 }
