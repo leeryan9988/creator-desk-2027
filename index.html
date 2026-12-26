@@ -824,7 +824,7 @@ function compactLead(r,i,platformOptions,statusOptions,brief,tasks){
 }
 function compactWork(w){
  const a=acct(w.a),u=useState27(w),label=reviewLabel(w);
- return '<article class="compactItem"><div class="itemText">'+btn(esc(w.title),'view:'+w.id,'workTitle')+(w.usageNote?'<small class="word">'+esc(w.usageNote)+'</small>':'')+'</div><div class="itemActions">'+badge(P[a.p]+' · '+a.title,true)+(label?badge(label):'')+badge(u,true)+(wxWork(w)?(wxDoc(w).issue?'':btn('复制图文','copyRich:'+w.id,'primary')):w.body?btn('复制正文','copyWork:'+w.id,'primary'):'')+btn('详情','view:'+w.id)+btn('记录','useRecord:'+w.id)+btn('删除','trashWork:'+w.id,'removeItem')+'</div></article>'
+ return '<article class="compactItem"><div class="itemText">'+btn(esc(w.title),'view:'+w.id,'workTitle')+(w.usageNote?'<small class="word">'+esc(w.usageNote)+'</small>':'')+'</div><div class="itemActions">'+badge(P[a.p]+' · '+a.title,true)+(label?badge(label):'')+badge(u,true)+(wxWork(w)?(wxDoc(w).issue?'':btn('复制内容','copyRich:'+w.id,'primary')):w.body?btn('复制正文','copyWork:'+w.id,'primary'):'')+btn('详情','view:'+w.id)+btn('记录','useRecord:'+w.id)+btn('删除','trashWork:'+w.id,'removeItem')+'</div></article>'
 }
 function render(){
 const priorGroups=new Map([...document.querySelectorAll('[data-fold]')].map(d=>[d.dataset.fold,d.open]));
@@ -929,6 +929,7 @@ function checkImages(doc){
   img.onload=()=>{clearTimeout(id);if(img.naturalWidth&&img.naturalHeight)resolve();else fail()};img.src=src
  })))
 }
+function wxHeading(w){return '<h2 class="word" style="margin:24px 0 20px;font-size:28px;line-height:1.45;color:#111;font-weight:bold;text-align:left">'+esc(w.title)+'</h2>'}
 async function copyRich(w,b){
  const doc=wxDoc(w);
  if(doc.issue)return view(w);
@@ -937,13 +938,13 @@ async function copyRich(w,b){
   const ready=checkImages(doc);ready.catch(()=>{});
   const part=(content,type)=>ready.then(()=>new Blob([content],{type}));
   if(!navigator.clipboard?.write||!window.ClipboardItem){await ready;throw Error('manual')}
-  await navigator.clipboard.write([new ClipboardItem({'text/html':part(doc.html,'text/html'),'text/plain':part(doc.plain,'text/plain')})]);
-  notify('已复制图文，请粘贴后核对图片。')
+  await navigator.clipboard.write([new ClipboardItem({'text/html':part(wxHeading(w)+doc.html,'text/html'),'text/plain':part([w.title,doc.plain].filter(Boolean).join('\n\n'),'text/plain')})]);
+  notify('已复制标题和正文，请粘贴后核对图片。')
  }catch{
   view(w);
   try{await checkImages(doc)}catch(e){notify(e.message);return}
   if(!$('dlg').open||!$('dlg').querySelector('[data-a="copyRich:'+w.id+'"]'))return;
-  const area=$('wxBody');if(!area)return;
+  const area=$('dlg').querySelector('.wxPage');if(!area)return;
   const range=document.createRange();range.selectNodeContents(area);
   const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
   notify('未自动复制，请核对配图后手动复制选区')
@@ -951,11 +952,11 @@ async function copyRich(w,b){
 }
 function wxPreview(w){
  const a=acct(w.a),doc=wxDoc(w),u=useState27(w),notes=String(w.body||'').split('【审核附注】').slice(1).join(' ').trim();
- const tools=btn('复制图文','copyRich:'+w.id,'primary')+btn('复制标题','copyTitle:'+w.id)+btn('编辑与排期','work:'+w.id)+reviewActions(w)+(u!=='已使用'?btn('标记已使用','useDone:'+w.id):'')+(u!=='待发布'?btn('设为待发布','usePending:'+w.id):'');
+ const tools=btn('复制内容','copyRich:'+w.id,'primary')+btn('编辑与排期','work:'+w.id)+reviewActions(w)+(u!=='已使用'?btn('标记已使用','useDone:'+w.id):'')+(u!=='待发布'?btn('设为待发布','usePending:'+w.id):'');
  modal('作品详情','<div class="wxPanel"><div class="actions">'+badge(P[a.p]+' · '+a.title)+badge(u,true)+'<small id="imageState" role="status"></small></div><div class="actions wxTools">'+tools+'</div>'+
  (notes||w.photoSource||w.url?'<details class="wxNotes"><summary>审核附注与来源</summary><p class="word">'+esc(notes)+'</p>'+link(w.photoSource||w.url)+'</details>':'')+
  (w.photoSource?'<small>配图来自原报道，发布前请确认使用授权。</small>':'')+
- '<div class="wxPage"><h2 class="word" style="margin:24px 0 20px;font-size:28px;line-height:1.45;color:#111;font-weight:bold;text-align:left">'+esc(w.title)+'</h2><div id="wxBody">'+doc.html+'</div></div></div>');
+ '<div class="wxPage">'+wxHeading(w)+'<div id="wxBody">'+doc.html+'</div></div></div>');
  $('dlg').scrollTop=0;
  const pics=[...$('wxBody').querySelectorAll('img')],status=$('imageState');
  const controls=[...$('dlg').querySelectorAll('[data-a^="approve:"],[data-a^="copyRich:"],[data-a^="useDone:"],[data-a^="usePending:"]')];
@@ -980,7 +981,6 @@ if(act==='starLead')return starLead27(shownLeads27[id],b);
 if(act==='leadJob')return leadJob27(find('tasks'));
 if(act==='makeLead')return quickLead(shownLeads27[id],b);
 if(act==='copyRich')return copyRich(find('works'),b);
-if(act==='copyTitle')return navigator.clipboard.writeText(find('works').title).then(()=>notify('已复制标题'),()=>notify('请手动复制标题'));
 if(act==='copyWork')return copyWork27(find('works'));
 if(act==='useFilter'||act==='reviewFilter'){
  if(act==='reviewFilter')workReview27=workReview27===id?'':id;
