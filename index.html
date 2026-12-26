@@ -456,7 +456,7 @@ const leadBrief27={
  body:'仅收集线索，不写稿、不配图。在共享 TrendRadar 最新简报筛选近期选题，逐条核实原始报道并去重。每份交付收集最多 5 条不同事件，多份之间不重复。线索先进入线索池，不归到某个具体账号；每条标注建议平台，只能从微信公众号、小红书、抖音、X、YouTube、其他中选一个。标题以【线索】开头，正文每条独占一行，严格按格式「【线索】选题标题｜建议平台：微信公众号；简报时间、榜单原题及切入点｜https://原始报道地址」。替换示例，不加编号，来源字段用首条原文，图片留空。没有可靠来源时停止并报告。只交付看板，不发布。'
 };
 const LEAD_PLATFORMS27=['公众号文章','公众号贴图','小红书','抖音','X','YouTube','其他'],LEAD_STATUS27=['新线索','已收藏','待制作','制作中','待使用'];
-let onlySaved27=false,shownLeads27=[],leadPlatform27='',leadStatus27='',workUse27='',workSearch27='';
+let onlySaved27=false,shownLeads27=[],leadPlatform27='',leadStatus27='',workUse27='',workReview27='',workSearch27='';
 function leadPlatformOf27(r){const m=String(r.body||'').match(/建议平台[:：]\s*([^；;｜|]+)/);let v=(r.leadPlatform||m?.[1]||'').trim();if(v==='微信公众号')v='公众号文章';return LEAD_PLATFORMS27.includes(v)?v:'未分类'}
 function leadStatusOf27(r){const stored=r.leadStatus||db.materials.find(x=>x.url===r.url)?.leadStatus;if(stored==='已用'||stored==='已完成')return '待使用';const tasks=db.tasks.filter(t=>t.lead27===r.url);if(LEAD_STATUS27.includes(stored))return stored;const made=tasks.flatMap(t=>db.works.filter(w=>w.job===t.id));if(made.length)return '待使用';if(tasks.length)return '制作中';return db.materials.some(x=>!x.binOnly&&x.url===r.url)?'已收藏':'新线索'}
 function leadReport27(w){
@@ -546,8 +546,16 @@ async function copyWork27(w){
 function useState27(w){return w.status==='已发布'?'已使用':w.status==='已排期'?'待发布':'未使用'}
 function library27(ws,accounts){
  const useStates=['未使用','待发布','已使用'];
- const counts=v=>ws.filter(w=>useState27(w)===v).length;
- const shown=ws.filter(w=>(!workUse27||useState27(w)===workUse27)&&(!workSearch27||w.title.includes(workSearch27)));
+ const matches=ws.filter(w=>!workSearch27||w.title.includes(workSearch27));
+ const labels=new Map(matches.map(w=>[w,reviewLabel(w)]));
+ const inUse=w=>!workUse27||useState27(w)===workUse27;
+ const inReview=w=>!workReview27||labels.get(w)===workReview27;
+ const counts=v=>matches.filter(w=>inReview(w)&&useState27(w)===v).length;
+ const reviews=['待审核','审核通过'].map(v=>{
+  const n=matches.filter(w=>inUse(w)&&labels.get(w)===v).length;
+  return '<button type="button" data-a="reviewFilter:'+v+'" aria-pressed="'+(workReview27===v)+'" class="'+(workReview27===v?'active':'')+'">'+v+' '+n+'</button>'
+ }).join('');
+ const shown=matches.filter(w=>inUse(w)&&inReview(w));
  const byDate=new Map();
  for(const w of shown){
   const d=String(w.created||w.when||'未知日期').slice(0,10);
@@ -564,7 +572,7 @@ function library27(ws,accounts){
  }).join('');
  return '<div class="tags" role="group" aria-label="作品平台">'+['全部平台',...P].map((p,i)=>btn(p,'scope:'+(i-1),platform===i-1?'active':'')).join('')+
  '<select id="account" aria-label="作品账号" style="width:auto;max-width:100%">'+options([['','全部账号'],...accounts.map(a=>[a.id,P[a.p]+' · '+a.title+(a.track&&a.track!=='暂无'?' / '+a.track:'')])],account)+'</select></div>'+
- '<div class="searchDesk"><div class="tags">'+useStates.map(v=>btn(v+' '+counts(v),'useFilter:'+v,workUse27===v?'active':'')).join('')+btn('全部 '+ws.length,'useFilter:',workUse27?'':'active')+binButton('work')+'</div>'+
+ '<div class="searchDesk"><div class="tags">'+useStates.map(v=>btn(v+' '+counts(v),'useFilter:'+v,workUse27===v?'active':'')).join('')+reviews+btn('全部 '+matches.length,'useFilter:',workUse27||workReview27?'':'active')+binButton('work')+'</div>'+
  '<input id="workSearch" placeholder="搜索标题，查看这个选题是否用过" value="'+esc(workSearch27)+'"></div>'+
  (groups||'<div class="empty">当前筛选下暂无作品</div>')
 }
@@ -974,7 +982,13 @@ if(act==='makeLead')return quickLead(shownLeads27[id],b);
 if(act==='copyRich')return copyRich(find('works'),b);
 if(act==='copyTitle')return navigator.clipboard.writeText(find('works').title).then(()=>notify('已复制标题'),()=>notify('请手动复制标题'));
 if(act==='copyWork')return copyWork27(find('works'));
-if(act==='useFilter'){workUse27=id||'';render();return}
+if(act==='useFilter'||act==='reviewFilter'){
+ if(act==='reviewFilter')workReview27=workReview27===id?'':id;
+ else{workUse27=workUse27===id?'':id;if(!id)workReview27=''}
+ render();
+ const first=document.querySelector('.compactDesk details[data-fold^="w:"]');if(first)first.open=true;
+ return
+}
 if(act==='useDone')return setWorkUse27(id,'已发布');
 if(act==='usePending')return setWorkUse27(id,'已排期');
 if(act==='useRecord'){let w=find('works');if(!w)return;let v=prompt('使用记录：哪天发到哪个账号（可改，留空清除）',w.usageNote||(new Date().toISOString().slice(0,10)+' · '+(acct(w.a)?.title||'')));if(v===null)return;return commitDesk({...db,works:db.works.map(x=>x.id===w.id?{...x,usageNote:v.trim()}:x)},b)}
