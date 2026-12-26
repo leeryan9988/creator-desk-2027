@@ -136,6 +136,7 @@ dialog>.workHead{position:sticky;top:0;z-index:5;background:#fff;display:flex;al
 .workHead h2{margin:0}
 .workHead button.bare{display:grid;place-items:center;width:44px;height:44px;padding:0;margin-right:-10px;border-radius:50%;color:#454856}
 .workHead button.bare:hover{background:#ffeff0;color:var(--red)}
+.quickLead{display:contents}.itemActions .quickLead select{max-width:165px}.quickLead button:disabled{color:#757887;background:#f5f5f7;border-color:transparent;cursor:default}
 </style></head><body><aside id="side"></aside><main id="root"></main><dialog id="dlg"></dialog><div role="status" id="toast"></div><script>'use strict';
 const $=id=>document.getElementById(id),name='刘聪要在2027赚100万',P=['X','YouTube','小红书','抖音','公众号文章','公众号贴图'],S=['选题','制作中','待审核','已排期','已发布'],paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 6h7l2 2h9v12H3z','M4 5h16v16H4z M8 3v4m8-4v4M4 11h16','M12 2q1 9 10 10-9 1-10 10-1-9-10-10Q11 11 12 2z','M12 4v16M4 12h16','M3 6h18M3 12h18M3 18h18','M5 5l14 14M5 19L19 5','M3 17l6-6 4 4 8-10M14 5h7v7','M12 3v11m-5-5 5 5 5-5M4 15v6h16v-6'];
 const icon=(i,n=18)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>',esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),btn=(text,action,cls='')=>'<button type="button" class="'+cls+'" data-a="'+action+'">'+text+'</button>',badge=(t,n=false)=>'<span class="tag '+(n?'neutral':'')+'">'+esc(t)+'</span>',logo=i=>'<span class="brandicon i'+i+'">'+['𝕏','▶','小红书','♪','微','贴'][i]+'</span>',uid=()=>crypto.randomUUID(),date=(offset=0)=>new Date(Date.now()+28800000+offset*86400000).toISOString().slice(0,10),valid=u=>/^https:\/\/[^\s]+$/i.test(u),link=u=>valid(u)?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">打开原始链接 ↗</a>':'';
@@ -457,7 +458,7 @@ const leadBrief27={
 const LEAD_PLATFORMS27=['公众号文章','公众号贴图','小红书','抖音','X','YouTube','其他'],LEAD_STATUS27=['新线索','已收藏','待制作','制作中','待使用'];
 let onlySaved27=false,shownLeads27=[],leadPlatform27='',leadStatus27='',workUse27='',workSearch27='';
 function leadPlatformOf27(r){const m=String(r.body||'').match(/建议平台[:：]\s*([^；;｜|]+)/);let v=(r.leadPlatform||m?.[1]||'').trim();if(v==='微信公众号')v='公众号文章';return LEAD_PLATFORMS27.includes(v)?v:'未分类'}
-function leadStatusOf27(r){const stored=r.leadStatus||db.materials.find(x=>x.url===r.url)?.leadStatus;if(stored==='已用'||stored==='已完成')return '待使用';if(LEAD_STATUS27.includes(stored))return stored;const tasks=db.tasks.filter(t=>t.lead27===r.url);const made=tasks.flatMap(t=>db.works.filter(w=>w.job===t.id));if(made.length)return '待使用';if(tasks.length)return '制作中';return db.materials.some(x=>!x.binOnly&&x.url===r.url)?'已收藏':'新线索'}
+function leadStatusOf27(r){const stored=r.leadStatus||db.materials.find(x=>x.url===r.url)?.leadStatus;if(stored==='已用'||stored==='已完成')return '待使用';const tasks=db.tasks.filter(t=>t.lead27===r.url);if(LEAD_STATUS27.includes(stored))return stored;const made=tasks.flatMap(t=>db.works.filter(w=>w.job===t.id));if(made.length)return '待使用';if(tasks.length)return '制作中';return db.materials.some(x=>!x.binOnly&&x.url===r.url)?'已收藏':'新线索'}
 function leadReport27(w){
  return /^【线索】/.test(w.title)&&/^【线索】.+[｜|].+[｜|]https:\/\/\S+\s*$/m.test(w.body||'')
 }
@@ -767,13 +768,51 @@ function checkPhoto(w){
  }
  images.forEach(i=>{i.addEventListener('load',refresh);i.addEventListener('error',refresh)});refresh()
 }
+function leadTargets(r){
+ const p=P.indexOf(leadPlatformOf27(r));
+ return activeAccounts().filter(a=>p<0||a.p===p)
+}
+function leadControls(r,i,selected=''){
+ const choices=leadTargets(r),known=P.includes(leadPlatformOf27(r));
+ const a=known&&choices.length===1?choices[0]:choices.find(x=>x.id===selected);
+ const exists=a&&db.tasks.some(t=>t.a===a.id&&t.lead27===r.url);
+ const choose=!known||choices.length>1;
+ const accountField=choose&&choices.length?'<select aria-label="制作账号" data-target="'+i+'">'+options([['','选择账号'],...choices.map(x=>[x.id,P[x.p]+' · '+x.title+(x.track?' / '+x.track:'')])],a?.id)+'</select>':'';
+ const ownerField=a&&!exists&&!bound(a.id)&&people().length?'<select aria-label="执行人" data-executor>'+options([['','选执行人'],...people().map(x=>[x.id,x.title])],'')+'</select>':'';
+ const reason=!choices.length?'暂无账号':exists?'已创建':a&&!bound(a.id)&&!people().length?'暂无执行人':'';
+ const label=a?'制作 · '+a.title+(bound(a.id)?' → '+person(bound(a.id)):''):'请先选择制作账号';
+ return accountField+ownerField+(reason?'<button type="button" disabled title="'+esc(label)+'">'+reason+'</button>':'<button type="button" class="primary" data-a="makeLead:'+i+'" title="'+esc(label)+'">制作</button>')
+}
+document.addEventListener('change',e=>{
+ const sel=e.target.closest('select[data-target]');if(!sel)return;
+ const i=sel.dataset.target,r=shownLeads27[i];if(!r)return;
+ const slot=sel.parentElement;slot.innerHTML=leadControls(r,i,sel.value);
+ slot.querySelector('[data-executor],button:not(:disabled),select')?.focus()
+});
+async function quickLead(r,b){
+ if(!r||!b.isConnected||locked||busy27||dirty27)return notify('请等待同步完成后再试');
+ const slot=b.parentElement,choices=leadTargets(r),select=slot.querySelector('[data-target]');
+ const a=select?choices.find(x=>x.id===select.value):choices.length===1?choices[0]:null;
+ if(!a){select?.focus();return notify('请在这一行选择制作账号')}
+ if(db.tasks.some(t=>t.a===a.id&&t.lead27===r.url))return notify('该账号已创建任务');
+ const executor=slot.querySelector('[data-executor]'),owner=bound(a.id)||executor?.value;
+ if(!owner||!people().some(x=>x.id===owner)){executor?.focus();return notify('请在这一行选择执行人')}
+ if(!r.title.trim()||!valid(r.url))return notify('请核对标题和来源');
+ const task={id:uid(),created:date(),a:a.id,owner,title:r.title,url:r.url,lead27:r.url,body:'只围绕这条线索，核实原文后按目标平台和账号规则制作一篇待审稿。使用实际作品标题，正文只写可发布成品，来源说明单独放在【审核附注】后。短段落排版，关键句单独成段；配有权使用的同事件真实图片并把图片链接单独一行放在正文相应位置。只交付，不发布。'};
+ const materials=db.materials.map(m=>m.url===r.url&&m.leadStatus?{...m,leadStatus:''}:m);
+ locked=true;b.disabled=true;b.textContent='创建中…';
+ try{
+  await save({...db,materials,tasks:[task,...db.tasks]});
+  if(!dirty27&&db.tasks.some(t=>t.id===task.id))notify(a.title+' · 已创建任务，执行人 '+person(owner))
+ }catch{notify('创建失败，请重试')}finally{locked=false;b.disabled=false;b.textContent='制作'}
+}
 function compactLead(r,i,platformOptions,statusOptions,brief,tasks){
  const related=tasks.map(t=>{
   const w=db.works.find(x=>x.job===t.id&&x.a===t.a),dest=acct(t.a);
   if(!dest)return '';
   return btn(esc(dest.title)+' · '+(w?w.trashDate?'已删除':'查看作品':esc(taskState(t))),w?'view:'+w.id:'leadJob:'+t.id,'miniLink')
  }).join('');
- return '<article class="compactItem"><div class="itemText"><details><summary>'+esc(r.title)+'</summary><p>'+esc(brief||'暂无说明')+'</p></details>'+(related?'<div class="related">'+related+'</div>':'')+'</div><div class="itemActions"><select aria-label="平台" title="平台" data-lead-field="leadPlatform" data-lead-index="'+i+'">'+platformOptions+'</select><select aria-label="状态" title="状态" data-lead-field="leadStatus" data-lead-index="'+i+'">'+statusOptions+'</select>'+btn('制作','makeLead:'+i,'primary')+btn('收藏','starLead:'+i)+'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">原文 ↗</a>'+btn('删除','trashLead:'+i,'removeItem')+'</div></article>'
+ return '<article class="compactItem"><div class="itemText"><details><summary>'+esc(r.title)+'</summary><p>'+esc(brief||'暂无说明')+'</p></details>'+(related?'<div class="related">'+related+'</div>':'')+'</div><div class="itemActions"><select aria-label="平台" title="平台" data-lead-field="leadPlatform" data-lead-index="'+i+'">'+platformOptions+'</select><select aria-label="状态" title="状态" data-lead-field="leadStatus" data-lead-index="'+i+'">'+statusOptions+'</select>'+'<span class="quickLead">'+leadControls(r,i)+'</span>'+btn('收藏','starLead:'+i)+'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">原文 ↗</a>'+btn('删除','trashLead:'+i,'removeItem')+'</div></article>'
 }
 function compactWork(w){
  const a=acct(w.a),u=useState27(w),label=reviewLabel(w);
@@ -931,10 +970,7 @@ if(act==='leadCollect')return editor('tasks',{},leadBrief27);
 if(act==='leadPlan')return planForm({},leadBrief27);
 if(act==='starLead')return starLead27(shownLeads27[id],b);
 if(act==='leadJob')return leadJob27(find('tasks'));
-if(act==='makeLead'){
- const r=shownLeads27[id];if(!r)return;
- return editor('tasks',{},{a:r.a,title:r.title,url:r.url,lead27:r.url,body:'只围绕这条线索，核实原文后按目标平台和账号规则制作一篇待审稿。使用实际作品标题，正文只写可发布成品，不要【可发布文案】【审核附注】等标记，不要附来源说明段。短段落排版，关键句单独成段；配有权使用的同事件真实图片并把图片链接单独一行放在正文相应位置。只交付，不发布。'})
-}
+if(act==='makeLead')return quickLead(shownLeads27[id],b);
 if(act==='copyRich')return copyRich(find('works'),b);
 if(act==='copyTitle')return navigator.clipboard.writeText(find('works').title).then(()=>notify('已复制标题'),()=>notify('请手动复制标题'));
 if(act==='copyWork')return copyWork27(find('works'));
